@@ -25,9 +25,9 @@ Badges.ids = {
 	party_legend = 0,
 	hype_crew = 3376701504986193,
 	hype_machine = 0,
-	full_house = 0,
+	full_house = 3492700767475465,
 	rank_grinder = 904989648169522,
-	rank_locked_in = 0,
+	rank_locked_in = 1957906765690340,
 	rank_pro = 0,
 	rank_legend = 0,
 	rank_goat = 0,
@@ -42,6 +42,9 @@ local created = { -- station level badges made so far (docs/badges.md)
 	Basketball_10 = 939063667821837,
 	Gym_10 = 297372027911914,
 	Burgers_10 = 3787531535521495,
+	Basketball_25 = 567357827414913,
+	Gym_25 = 193394975935087,
+	Burgers_25 = 1921244297304355,
 }
 for _, station in Night.stations do
 	for _, level in Badges.levels do

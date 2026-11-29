@@ -20,11 +20,11 @@ Icons: `assets/badges/<key>.png` (scripts/badges.py). Ids go in `src/server/serv
 | Burgers_10 | Short-Order Cook | Reached level 10 at Burgers. | 3787531535521495 |
 | bad_influence | Bad Influence | Dragged 10 trainers into the party. | 188704454098752 |
 | hype_crew | Hype Crew | Earned 1,000 party points. | 3376701504986193 |
-| full_house | Full House | Partied while the whole street gave in. | |
-| rank_locked_in | Locked In | Reached the Locked In rank (50 total station levels). | |
-| Basketball_25 | Hooper | Reached level 25 at Basketball. | |
-| Gym_25 | Iron Pumper | Reached level 25 at Gym. | |
-| Burgers_25 | Grill Master | Reached level 25 at Burgers. | |
+| full_house | Full House | Partied while the whole street gave in. || 3492700767475465 |
+| rank_locked_in | Locked In | Reached the Locked In rank (50 total station levels). || 1957906765690340 |
+| Basketball_25 | Hooper | Reached level 25 at Basketball. || 567357827414913 |
+| Gym_25 | Iron Pumper | Reached level 25 at Gym. || 193394975935087 |
+| Burgers_25 | Grill Master | Reached level 25 at Burgers. || 1921244297304355 |
 | peer_pressure | Peer Pressure | Dragged 50 trainers into the party. | |
 | Basketball_50 | All-Star | Reached level 50 at Basketball. | |
 | Gym_50 | Powerlifter | Reached level 50 at Gym. | |
