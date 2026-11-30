@@ -3,9 +3,9 @@
 -- the same timings it is judged by.
 local Night = {}
 
-Night.duskTime = 30
-Night.nightTime = 150 -- 2.5 min; a full Dusk-Night-Dawn cycle is 3.5 min
-Night.dawnTime = 30
+Night.duskTime = 20
+Night.nightTime = 150 -- 2.5 min; a full Dusk-Night-Dawn cycle is about 3 min
+Night.dawnTime = 15 -- short: most players left after one night while waiting for the next
 
 -- The night clock runs from 9:00 PM to 6:00 AM over the Party Night phase.
 Night.clockStartMinutes = 21 * 60

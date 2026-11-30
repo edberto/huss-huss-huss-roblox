@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local Night = require(ReplicatedStorage.Shared.Night)
+local Progress = require(ReplicatedStorage.Shared.Progress)
 local Products = require(ReplicatedStorage.Shared.Products)
 local StationFx = require(script.Parent.StationFx)
 local Ui = require(script.Parent.Ui)
@@ -966,14 +967,14 @@ function NightScreens.start()
 				Thickness = 4,
 				Parent = reward,
 			})
-			if mine.boosted then
+			if mine.boosted or mine.secondNight then
 				local chip = Ui.shout({
 					AnchorPoint = Vector2.new(1, 0.5),
 					BackgroundColor3 = Color3.fromHex("5CC8C8"),
 					BackgroundTransparency = 0,
 					Position = UDim2.new(1, -4, 0.5, 0),
 					Size = UDim2.fromOffset(110, 30),
-					Text = "x2 BOOST",
+					Text = if mine.boosted then "x2 BOOST" else "x2 NIGHT 2",
 					Thickness = 2,
 					Parent = reward,
 				})
@@ -1022,6 +1023,46 @@ function NightScreens.start()
 				"UIPadding",
 				{ PaddingTop = UDim.new(0.2, 0), PaddingBottom = UDim.new(0.14, 0), Parent = level }
 			)
+
+			-- Next night: how close the next level is, and the second-night bonus, so one more
+			-- night has a concrete payoff.
+			local station = mine.station or "Basketball"
+			local lv = tonumber(player:GetAttribute(`Lv_{station}`)) or mine.levelAfter or 1
+			local xp = tonumber(player:GetAttribute(`XP_{station}`)) or 0
+			local goals = {}
+			if lv < Progress.maxLevel then
+				local need = Progress.xpForLevel(lv + 1) - xp
+				table.insert(
+					goals,
+					if need <= math.max(mine.points or 0, 1)
+						then `ONE MORE NIGHT TO {string.upper(station)} LV {lv + 1}`
+						else `{need} XP TO {string.upper(station)} LV {lv + 1}`
+				)
+			end
+			if player:GetAttribute("SessionNights") == 1 then
+				table.insert(goals, "NEXT NIGHT PAYS x2")
+			end
+			if #goals > 0 then
+				local nextLine = line(53, 34)
+				local chip = Ui.shout({
+					BackgroundColor3 = Color3.fromHex("FFCD3C"),
+					BackgroundTransparency = 0,
+					Size = UDim2.fromScale(1, 1),
+					Text = "NEXT NIGHT: " .. table.concat(goals, " · "),
+					TextColor3 = Color3.fromHex("23164B"),
+					Thickness = 0,
+					Parent = nextLine,
+				})
+				corner().Parent = chip
+				outline(3).Parent = chip
+				make("UIPadding", {
+					PaddingTop = UDim.new(0.18, 0),
+					PaddingBottom = UDim.new(0.12, 0),
+					PaddingLeft = UDim.new(0, 8),
+					PaddingRight = UDim.new(0, 8),
+					Parent = chip,
+				})
+			end
 		end
 		-- Size the card to its rows (padding 12 + 14, 6 between rows).
 		local height = 26

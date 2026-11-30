@@ -112,6 +112,7 @@ local function publish(player: Player, data: Data)
 	player:SetAttribute("HP", data.hp)
 	for _, station in Night.stations do
 		player:SetAttribute(`Lv_{station}`, Progress.level(data.stationXp[station] or 0))
+		player:SetAttribute(`XP_{station}`, data.stationXp[station] or 0) -- Dawn's "next night" line
 	end
 	local rank = Progress.rank(totalLevels(data))
 	player:SetAttribute("Rank", rank)

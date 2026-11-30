@@ -32,6 +32,8 @@ export type Result = {
 	earned: number?, -- Huss Points credited at Dawn
 	levelBefore: number?,
 	levelAfter: number?,
+	boosted: boolean?,
+	secondNight: boolean?, -- the session's second night, paid double
 }
 
 local Round = {}
@@ -77,6 +79,11 @@ local function playing(): number
 end
 
 local results: { [Player]: Result } = {}
+-- Nights played this session: the second one pays double, a reason to stay past the first Dawn.
+local sessionNights: { [Player]: number } = {}
+Players.PlayerRemoving:Connect(function(player)
+	sessionNights[player] = nil
+end)
 local nightStart = 0
 
 local function setPhase(phase: string, duration: number)
@@ -355,6 +362,13 @@ function Round.run()
 					playing(), -- placement bonuses count real players in the night only
 					result.lasted == nil
 				)
+				local nights = (sessionNights[player] or 0) + 1
+				sessionNights[player] = nights
+				player:SetAttribute("SessionNights", nights)
+				if nights == 2 then
+					hp *= 2
+					result.secondNight = true
+				end
 				result.earned = hp
 				Analytics.step(player, "NightOver") -- no-op if they already gave in
 				Analytics.step(player, "Dawn")
