@@ -974,7 +974,10 @@ function NightScreens.start()
 					BackgroundTransparency = 0,
 					Position = UDim2.new(1, -4, 0.5, 0),
 					Size = UDim2.fromOffset(110, 30),
-					Text = if mine.boosted then "x2 BOOST" else "x2 NIGHT 2",
+					Text = if mine.boosted and mine.secondNight
+						then "x4 BOOST"
+						elseif mine.boosted then "x2 BOOST"
+						else "x2 NIGHT 2",
 					Thickness = 2,
 					Parent = reward,
 				})
