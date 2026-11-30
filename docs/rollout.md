@@ -93,3 +93,4 @@ Manual place changes that a code publish doesn't carry. Newest first.
 - 2026-11-29 Badges batch 4 created in Production: Full House, Locked In, Hooper, Iron Pumper, Grill Master (20/38). Not live until the next publish.
 - 2026-11-29 Test data wiped (Edbert's go-ahead): PlayerData_v1 Player_7089502211 (wzhenh) and Player_11774352542 (mahjongmayhemtest1), their ReferralRewards_v1 keys, and all their LB_v1_* / LB_w2968_* entries. Done from a Studio playtest server (Open Cloud data store scopes were refused even when granted); verified gone afterwards. Badges and game-pass ownership unaffected.
 - 2026-11-29 Launch moved earlier (meme timing): ad campaign "Launch week" adjusted by Edbert to start now; the 5 Dec event stays as a launch-weekend event.
+- 2026-11-30 Badges batch 5 created in Production: Peer Pressure, All-Star, Powerlifter, Head Chef, Pro (25/38).
