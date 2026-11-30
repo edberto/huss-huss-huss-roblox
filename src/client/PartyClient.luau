@@ -224,9 +224,16 @@ function PartyClient.start()
 		AnchorPoint = Vector2.new(0, 1),
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, 16, 1, -16),
-		Size = UDim2.new(0.62, 0, 0, 56),
+		Size = UDim2.new(0.62, 0, 0, 60),
 		Parent = gui,
 	})
+	-- Phones: scale exactly like the beat track (RhythmClient), so fake beats ride on it.
+	local overlayScale = make("UIScale", { Parent = trackOverlay })
+	Ui.onResize(function()
+		local s = Ui.hudScale()
+		overlayScale.Scale = s
+		trackOverlay.Size = UDim2.new(0.62 / s, 0, 0, 60)
+	end)
 	-- The Invite flyer covers the beat track until it times out, or until you toss it (tap it,
 	-- E, or X on a controller).
 	local flyer = make("TextButton", {
@@ -326,12 +333,13 @@ function PartyClient.start()
 			StationFx.play("kick", 1.15)
 		end
 		fakeHeard = half
-		local span = trackOverlay.AbsoluteSize.X - 34 - 100
+		-- Same geometry as RhythmClient's real dots (ring at 36, 4 beats across the span).
+		local span = trackOverlay.AbsoluteSize.X / overlayScale.Scale - 36 - 100
 		local first = math.ceil((now - startTime) / interval - 0.25)
 		for i, dot in fakeDots do
 			local ahead = startTime + (first + i - 0.75) * interval - now
-			local x = 34 + ahead / (interval * 4) * span
-			if x >= 34 and x <= 34 + span then
+			local x = 36 + ahead / (interval * 4) * span
+			if x >= 36 and x <= 36 + span then
 				dot.Position = UDim2.new(0, x, 0.5, 0)
 				dot.Visible = true
 			end
