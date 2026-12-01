@@ -22,9 +22,9 @@ Badges.ids = {
 	combo_50 = 2838855070897681,
 	bad_influence = 188704454098752,
 	peer_pressure = 3396613312237524,
-	party_legend = 0,
+	party_legend = 1703539898627202,
 	hype_crew = 3376701504986193,
-	hype_machine = 0,
+	hype_machine = 680377953981278,
 	full_house = 3492700767475465,
 	rank_grinder = 904989648169522,
 	rank_locked_in = 1957906765690340,
@@ -48,6 +48,9 @@ local created = { -- station level badges made so far (docs/badges.md)
 	Basketball_50 = 3296157362079913,
 	Gym_50 = 2889145432350805,
 	Burgers_50 = 2335895453400480,
+	Basketball_100 = 2029965724824795,
+	Gym_100 = 2336065616603823,
+	Burgers_100 = 1237744187409353,
 }
 for _, station in Night.stations do
 	for _, level in Badges.levels do

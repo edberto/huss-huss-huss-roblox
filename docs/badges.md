@@ -30,11 +30,11 @@ Icons: `assets/badges/<key>.png` (scripts/badges.py). Ids go in `src/server/serv
 | Gym_50 | Powerlifter | Reached level 50 at Gym. || 2889145432350805 |
 | Burgers_50 | Head Chef | Reached level 50 at Burgers. || 2335895453400480 |
 | rank_pro | Pro | Reached the Pro rank (150 total station levels). || 1938546064738515 |
-| hype_machine | Hype Machine | Earned 10,000 party points. | |
-| party_legend | Party Legend | Dragged 250 trainers into the party. | |
-| Basketball_100 | MVP | Reached level 100 at Basketball. | |
-| Gym_100 | Beast Mode | Reached level 100 at Gym. | |
-| Burgers_100 | Executive Chef | Reached level 100 at Burgers. | |
+| hype_machine | Hype Machine | Earned 10,000 party points. | 680377953981278 |
+| party_legend | Party Legend | Dragged 250 trainers into the party. | 1703539898627202 |
+| Basketball_100 | MVP | Reached level 100 at Basketball. | 2029965724824795 |
+| Gym_100 | Beast Mode | Reached level 100 at Gym. | 2336065616603823 |
+| Burgers_100 | Executive Chef | Reached level 100 at Burgers. | 1237744187409353 |
 | rank_legend | Legend | Reached the Legend rank (300 total station levels). | |
 | Basketball_150 | Hall of Fame | Reached level 150 at Basketball. | |
 | Gym_150 | Titan | Reached level 150 at Gym. | |
