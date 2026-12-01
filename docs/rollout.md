@@ -96,3 +96,5 @@ Manual place changes that a code publish doesn't carry. Newest first.
 - 2026-11-30 Badges batch 5 created in Production: Peer Pressure, All-Star, Powerlifter, Head Chef, Pro (25/38).
 - 2026-11-30 Production published as v0.4.6 (by Edbert): second night x2, next-night goals on the Dawn card, Dusk 20 s / Dawn 15 s, mobile pink-beat fix, badge batches 4-5.
 - 2026-12-01 Badges batch 6 created in Production: Hype Machine, Party Legend, MVP, Beast Mode, Executive Chef (30/38). Not live until the next publish.
+- 2026-12-01 Analytics: game is "Ages 16+ and trusted friends" until 100 highly engaged players (3 now). New ad campaign "Kids & Select unlock" ($8/day, Qualify for Kids & Select goal) published by Edbert; "Launch week" to be paused.
+- 2026-12-01 Game description: added the LAUNCH code line (redeem in Daily, 500 Huss until 13 Dec). Event renamed LAUNCH NIGHT -> LAUNCH WEEKEND PARTY (5-12 Dec, image unchanged).
