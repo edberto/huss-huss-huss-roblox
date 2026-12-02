@@ -37,8 +37,8 @@ local function nameOf(target: Target): string
 	return if target:IsA("Player") then target.DisplayName else target.Name
 end
 
--- Nearest trainer within ability range, or nil.
-local function nearestTrainer(): Target?
+-- Nearest trainer within `range` (default: ability range), or nil.
+local function nearestTrainer(range: number?): Target?
 	local mine = rootOf(player)
 	if not mine then
 		return nil
@@ -55,7 +55,7 @@ local function nearestTrainer(): Target?
 			table.insert(candidates, model)
 		end
 	end
-	local best, bestDistance = nil, Night.abilityRange
+	local best, bestDistance = nil, range or Night.abilityRange
 	for _, candidate in candidates do
 		local root = rootOf(candidate)
 		local distance = if root then (root.Position - mine.Position).Magnitude else math.huge
@@ -86,7 +86,7 @@ function PartyClient.start()
 		BackgroundColor3 = C.partyWall,
 		BackgroundTransparency = 0,
 		Position = UDim2.new(1, -16, 0, 62),
-		Size = UDim2.fromOffset(200, 28),
+		Size = UDim2.fromOffset(290, 28),
 		TextColor3 = C.pink,
 		Parent = partierView,
 	}, {
@@ -174,7 +174,7 @@ function PartyClient.start()
 	-- Marker over the nearest trainer in range.
 	local marker = make("BillboardGui", {
 		AlwaysOnTop = true,
-		Size = UDim2.fromOffset(150, 30),
+		Size = UDim2.fromOffset(230, 30),
 		StudsOffset = Vector3.new(0, 4, 0),
 		Enabled = false,
 		Parent = gui,
@@ -202,13 +202,26 @@ function PartyClient.start()
 			marker.Enabled = false
 			return
 		end
-		pointsLabel.Text =
-			`Partier · {math.floor(tonumber(player:GetAttribute("PartyPoints")) or 0)} party pts`
+		local endsAt = tonumber(ReplicatedStorage:GetAttribute("PhaseEnds")) or 0
+		pointsLabel.Text = `Partier · {math.floor(tonumber(player:GetAttribute("PartyPoints")) or 0)} party pts · dawn in {Ui.countdown(
+			endsAt
+		)}`
 		local target = nearestTrainer()
-		marker.Enabled = target ~= nil
-		if target then
-			marker.Adornee = rootOf(target)
-			markerText.Text = `{nameOf(target)} · in range`
+		-- Nobody in range: point at the nearest trainer anywhere, so a quiet server still shows
+		-- a partier where to go (most new players quit while waiting for Dawn).
+		local far = if target then nil else nearestTrainer(math.huge)
+		local shown = target or far
+		marker.Enabled = shown ~= nil
+		if shown then
+			marker.Adornee = rootOf(shown)
+			local mine, theirs = rootOf(player), rootOf(shown)
+			local metres = if mine and theirs
+				then math.floor((theirs.Position - mine.Position).Magnitude * 0.28)
+				else 0
+			markerText.Text = if target
+				then `{nameOf(shown)} · in range`
+				else `DRAG IN {string.upper(nameOf(shown))} · {metres} m`
+			markerText.TextColor3 = if target then C.pink else C.gold
 		end
 		for _, spec in BUTTONS do
 			local left = math.ceil((readyAt[spec.ability] or 0) - os.clock())

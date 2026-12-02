@@ -59,6 +59,12 @@ Night.partierSpeed = 24
 Night.giveInBonus = 50 -- party points for the partier who last tempted a trainer who gives in
 Night.lockedInCount = 3 -- the last trainers standing glow for everyone
 
+-- A player's first night (tutorial not done) is forgiving: analytics showed almost every new
+-- player gave in by midnight and most quit before Dawn. Temptations come this much less often
+-- and every focus loss is scaled by firstNightDrain.
+Night.firstNightGap = 2
+Night.firstNightDrain = 0.5
+
 -- Seconds between temptations for one player: 14 at the start of the night, 6 at the end.
 function Night.temptationGap(progress: number): number
 	return 14 - 8 * math.clamp(progress, 0, 1)

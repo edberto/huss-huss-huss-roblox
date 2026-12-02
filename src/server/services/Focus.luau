@@ -12,6 +12,7 @@ type State = {
 	nextTemptation: number,
 	bassUntil: number,
 	pending: { [number]: Pending },
+	easy: boolean, -- first night: half the drain, half the temptations
 }
 
 local Focus = {}
@@ -36,6 +37,9 @@ answerEvent.Parent = remotes
 local function setFocus(player: Player, state: State, value: number)
 	if state.focus <= 0 then
 		return
+	end
+	if state.easy and value < state.focus then
+		value = state.focus - (state.focus - value) * Night.firstNightDrain
 	end
 	state.focus = math.max(0, value)
 	player:SetAttribute("Focus", state.focus)
@@ -73,6 +77,7 @@ function Focus.begin(player: Player, now: number)
 		nextTemptation = now + Night.temptationGap(0),
 		bassUntil = 0,
 		pending = {},
+		easy = player:GetAttribute("TutorialDone") == false,
 	}
 	player:SetAttribute("Focus", Night.focusStart)
 end
@@ -107,7 +112,10 @@ function Focus.tick(now: number, progress: number)
 		if now < state.nextTemptation then
 			continue
 		end
-		state.nextTemptation = now + Night.temptationGap(progress) * (0.75 + math.random() * 0.5)
+		state.nextTemptation = now
+			+ Night.temptationGap(progress)
+				* (0.75 + math.random() * 0.5)
+				* (if state.easy then Night.firstNightGap else 1)
 		local kind = Night.temptationOrder[math.random(1, #Night.temptationOrder)]
 		local spec = Night.temptations[kind]
 		nextId += 1
