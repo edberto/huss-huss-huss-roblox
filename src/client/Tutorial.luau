@@ -14,11 +14,11 @@ local HINTS = {
 	dusk = if game:GetService("UserInputService").TouchEnabled
 		then "Pick your practice! Earbuds? Tap Settings"
 		else "Pick your practice!",
-	beat = "Tap HUSS as dots hit the ring",
+	beat = "Tap HUSS when a dot hits the ring. Get 4 in a row!",
 	skill = "Orange dot = skill move, x2!",
 	temptation = "Say no! Tap before it runs out",
 	partiers = "Partiers will distract you. Last till dawn!",
-	done = "You made it! +100 Huss. Spend it in the Shop",
+	done = "First night done! +100 Huss. Spend it in the Shop",
 }
 
 local Tutorial = {}
@@ -92,6 +92,7 @@ function Tutorial.start()
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(place)
 
 	local shown: { [string]: boolean } = {}
+	local learned, misses = false, 0
 	local token = 0
 	local function hint(key: string, seconds: number)
 		if shown[key] then
@@ -120,8 +121,8 @@ function Tutorial.start()
 		if phase == "Dusk" then
 			hint("dusk", 12)
 		elseif phase == "Night" then
-			hint("beat", 8)
-			task.delay(25, hint, "partiers", 8)
+			hint("beat", 45) -- stays until they get the beat (see Result below)
+			task.delay(35, hint, "partiers", 8)
 		elseif phase == "Dawn" and shown.beat then
 			hint("done", 8)
 			remotes:WaitForChild("CompleteTutorial"):InvokeServer()
@@ -140,7 +141,25 @@ function Tutorial.start()
 
 	remotes
 		:WaitForChild("Result").OnClientEvent
-		:Connect(function(_beat, _grade, _earned, _total, _combo, skill)
+		:Connect(function(_beat, grade, _earned, _total, combo, skill)
+			-- The beat hint stays up until 4 in a row, and comes back after 4 misses running.
+			if not learned and typeof(combo) == "number" and combo >= 4 then
+				learned = true
+				if card.Text == HINTS.beat then
+					token += 1
+					card.Visible = false
+				end
+			elseif not learned and grade == "Miss" then
+				misses += 1
+				if misses >= 4 then
+					misses = 0
+					shown.beat = nil
+					hint("beat", 20)
+				end
+			end
+			if grade ~= "Miss" then
+				misses = 0
+			end
 			if skill then
 				hint("skill", 6)
 			end

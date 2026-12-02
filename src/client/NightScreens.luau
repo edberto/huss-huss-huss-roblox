@@ -586,12 +586,11 @@ function NightScreens.start()
 	local allInScale = make("UIScale", { Parent = allIn })
 	local allInShown = 0 -- bumped per showing, so an older hide timer can't cut a newer one short
 	local allInPending = false -- AllIn arrived while your own gave-in screen is up: show it after
-	local function showAllIn()
+	local function popBanner(title: string, sub: string)
 		allInShown += 1
 		local shown = allInShown
-		allInSub.Text = if player:GetAttribute("Team") == "Partier"
-			then "PARTY TILL 6 AM"
-			else "THE STREET IS PARTYING"
+		allIn.Text = title
+		allInSub.Text = sub
 		allIn.Rotation = math.random(-4, 4)
 		allInScale.Scale = 0.3
 		allIn.Visible = true
@@ -602,6 +601,15 @@ function NightScreens.start()
 				allIn.Visible = false
 			end
 		end)
+	end
+
+	local function showAllIn()
+		popBanner(
+			"EVERYONE GAVE IN!",
+			if player:GetAttribute("Team") == "Partier"
+				then "PARTY TILL 6 AM"
+				else "THE STREET IS PARTYING"
+		)
 	end
 
 	-- 3. Gave in to the party ---------------------------------------------------------------------
@@ -923,6 +931,14 @@ function NightScreens.start()
 		for i, result in results do
 			if result.userId == player.UserId then
 				mine = result
+				if result.lasted == nil then -- resisted the party all night: the win
+					popBanner(
+						"YOU LASTED UNTIL DAWN!",
+						if result.firstDawn
+							then `+{Night.firstDawnBonus} HUSS FIRST-NIGHT BONUS`
+							else "LOCKED IN ALL NIGHT"
+					)
+				end
 			end
 			if i <= 5 then
 				row(i, result)

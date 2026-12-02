@@ -34,6 +34,7 @@ export type Result = {
 	levelAfter: number?,
 	boosted: boolean?,
 	secondNight: boolean?, -- the session's second night, paid double
+	firstDawn: boolean?, -- lasted all of their first night (bonus Huss)
 }
 
 local Round = {}
@@ -362,6 +363,11 @@ function Round.run()
 					playing(), -- placement bonuses count real players in the night only
 					result.lasted == nil
 				)
+				-- Lasting your whole first night is the win the game is about: make it count.
+				if result.lasted == nil and player:GetAttribute("TutorialDone") == false then
+					hp += Night.firstDawnBonus
+					result.firstDawn = true
+				end
 				local nights = (sessionNights[player] or 0) + 1
 				sessionNights[player] = nights
 				player:SetAttribute("SessionNights", nights)

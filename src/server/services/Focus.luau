@@ -13,6 +13,7 @@ type State = {
 	bassUntil: number,
 	pending: { [number]: Pending },
 	easy: boolean, -- first night: half the drain, half the temptations
+	graceUntil: number, -- os.clock(): no focus loss before this (first night only)
 }
 
 local Focus = {}
@@ -37,6 +38,9 @@ answerEvent.Parent = remotes
 local function setFocus(player: Player, state: State, value: number)
 	if state.focus <= 0 then
 		return
+	end
+	if value < state.focus and os.clock() < state.graceUntil then
+		return -- first-night grace: learn the beat before anything can hurt
 	end
 	if state.easy and value < state.focus then
 		value = state.focus - (state.focus - value) * Night.firstNightDrain
@@ -72,12 +76,14 @@ function Focus.refill(player: Player, value: number): boolean
 end
 
 function Focus.begin(player: Player, now: number)
+	local easy = player:GetAttribute("TutorialDone") == false
 	states[player] = {
 		focus = Night.focusStart,
-		nextTemptation = now + Night.temptationGap(0),
+		nextTemptation = now + Night.temptationGap(0) * (if easy then Night.firstNightGap else 1),
 		bassUntil = 0,
 		pending = {},
-		easy = player:GetAttribute("TutorialDone") == false,
+		easy = easy,
+		graceUntil = if easy then os.clock() + Night.firstNightGrace else 0,
 	}
 	player:SetAttribute("Focus", Night.focusStart)
 end

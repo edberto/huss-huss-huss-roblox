@@ -4,7 +4,7 @@
 local Night = {}
 
 Night.duskTime = 20
-Night.nightTime = 150 -- 2.5 min; a full Dusk-Night-Dawn cycle is about 3 min
+Night.nightTime = 120 -- 2 min (was 2.5: new players averaged 2 min a session); a cycle is ~2.6 min
 Night.dawnTime = 15 -- short: most players left after one night while waiting for the next
 
 -- The night clock runs from 9:00 PM to 6:00 AM over the Party Night phase.
@@ -64,6 +64,8 @@ Night.lockedInCount = 3 -- the last trainers standing glow for everyone
 -- and every focus loss is scaled by firstNightDrain.
 Night.firstNightGap = 2
 Night.firstNightDrain = 0.5
+Night.firstNightGrace = 20 -- seconds at the start of a first night with no focus loss at all
+Night.firstDawnBonus = 150 -- Huss for lasting the whole of your first night
 
 -- Seconds between temptations for one player: 14 at the start of the night, 6 at the end.
 function Night.temptationGap(progress: number): number
