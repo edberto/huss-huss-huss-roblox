@@ -104,10 +104,10 @@ function PartyClient.start()
 	Ui.onResize(placePoints)
 	player:GetAttributeChangedSignal("FriendsHere"):Connect(placePoints)
 	-- Just above the DANCE button, bottom centre.
-	label({
+	local hint = label({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0.925, -22),
-		Size = UDim2.fromOffset(320, 20),
+		Size = UDim2.fromOffset(420, 20),
 		Text = "Walk up to a trainer, then tap an ability",
 		TextColor3 = Color3.fromHex("B4B2A9"),
 		Parent = partierView,
@@ -223,6 +223,11 @@ function PartyClient.start()
 				else `DRAG IN {string.upper(nameOf(shown))} · {metres} m`
 			markerText.TextColor3 = if target then C.pink else C.gold
 		end
+		-- The marker can be behind the camera, so the hint names the way too.
+		hint.Text = if target
+			then "Tap an ability to tempt them!"
+			elseif far then `Nearest trainer: {nameOf(far)} · follow the gold tag`
+			else "Everyone gave in · party till dawn!"
 		for _, spec in BUTTONS do
 			local left = math.ceil((readyAt[spec.ability] or 0) - os.clock())
 			local button = buttons[spec.ability]
