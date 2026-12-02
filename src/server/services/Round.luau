@@ -82,8 +82,10 @@ end
 local results: { [Player]: Result } = {}
 -- Nights played this session: the second one pays double, a reason to stay past the first Dawn.
 local sessionNights: { [Player]: number } = {}
+local firstNight: { [Player]: boolean } = {} -- training their first night ever (tutorial)
 Players.PlayerRemoving:Connect(function(player)
 	sessionNights[player] = nil
+	firstNight[player] = nil
 end)
 local nightStart = 0
 
@@ -136,6 +138,8 @@ local function startTraining(player: Player)
 	Homes.placeOnSpot(player)
 	setMovement(player, false)
 	Focus.begin(player, os.clock())
+	-- Read now: the client completes the tutorial as Dawn starts, which can beat the payout.
+	firstNight[player] = player:GetAttribute("TutorialDone") == false
 	Rhythm.start(player, Night.bpm(progressNow()))
 end
 
@@ -364,7 +368,7 @@ function Round.run()
 					result.lasted == nil
 				)
 				-- Lasting your whole first night is the win the game is about: make it count.
-				if result.lasted == nil and player:GetAttribute("TutorialDone") == false then
+				if result.lasted == nil and firstNight[player] then
 					hp += Night.firstDawnBonus
 					result.firstDawn = true
 				end
