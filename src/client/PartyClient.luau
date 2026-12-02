@@ -203,9 +203,9 @@ function PartyClient.start()
 			return
 		end
 		local endsAt = tonumber(ReplicatedStorage:GetAttribute("PhaseEnds")) or 0
-		pointsLabel.Text = `Partier · {math.floor(tonumber(player:GetAttribute("PartyPoints")) or 0)} party pts · dawn in {Ui.countdown(
-			endsAt
-		)}`
+		pointsLabel.Text = `Partier · {math.floor(
+			tonumber(player:GetAttribute("PartyPoints")) or 0
+		)} party pts · dawn in {Ui.countdown(endsAt)}`
 		local target = nearestTrainer()
 		-- Nobody in range: point at the nearest trainer anywhere, so a quiet server still shows
 		-- a partier where to go (most new players quit while waiting for Dawn).
