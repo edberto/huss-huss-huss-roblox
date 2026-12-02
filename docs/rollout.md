@@ -99,3 +99,4 @@ Manual place changes that a code publish doesn't carry. Newest first.
 - 2026-12-01 Analytics: game is "Ages 16+ and trusted friends" until 100 highly engaged players (3 now). New ad campaign "Kids & Select unlock" ($8/day, Qualify for Kids & Select goal) published by Edbert; "Launch week" to be paused.
 - 2026-12-01 Game description: added the LAUNCH code line (redeem in Daily, 500 Huss until 13 Dec). Event renamed LAUNCH NIGHT -> LAUNCH WEEKEND PARTY (5-12 Dec, image unchanged).
 - 2026-12-01 Event LAUNCH WEEKEND PARTY set to private (Edbert's call): hold the launch event until the game is open to all ages; then re-date it, make it public and extend the LAUNCH code.
+- 2026-12-02 Badges batch 7 created in Production: Legend, Hall of Fame, Titan, Iron Chef, GOAT (35/38). Live with the next publish.

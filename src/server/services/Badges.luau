@@ -29,8 +29,8 @@ Badges.ids = {
 	rank_grinder = 904989648169522,
 	rank_locked_in = 1957906765690340,
 	rank_pro = 1938546064738515,
-	rank_legend = 0,
-	rank_goat = 0,
+	rank_legend = 1270107612856317,
+	rank_goat = 1379936388594502,
 } :: { [string]: number }
 
 -- Station level badges: `{station}_{level}`, e.g. Gym_50.
@@ -51,6 +51,9 @@ local created = { -- station level badges made so far (docs/badges.md)
 	Basketball_100 = 2029965724824795,
 	Gym_100 = 2336065616603823,
 	Burgers_100 = 1237744187409353,
+	Basketball_150 = 3313243103386572,
+	Gym_150 = 4267896995985855,
+	Burgers_150 = 4402986194391552,
 }
 for _, station in Night.stations do
 	for _, level in Badges.levels do
