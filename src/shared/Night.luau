@@ -66,6 +66,7 @@ Night.firstNightGap = 2
 Night.firstNightDrain = 0.5
 Night.firstNightGrace = 20 -- seconds at the start of a first night with no focus loss at all
 Night.firstDawnBonus = 150 -- Huss for lasting the whole of your first night
+Night.firstNightBpm = 84 -- tempo during the first-night grace, slower than the night's 100+
 
 -- Seconds between temptations for one player: 14 at the start of the night, 6 at the end.
 function Night.temptationGap(progress: number): number

@@ -83,9 +83,16 @@ local results: { [Player]: Result } = {}
 -- Nights played this session: the second one pays double, a reason to stay past the first Dawn.
 local sessionNights: { [Player]: number } = {}
 local firstNight: { [Player]: boolean } = {} -- training their first night ever (tutorial)
+local slowUntil: { [Player]: number? } = {} -- os.clock() until which a first-timer gets the slow beat
+
+local function tempoFor(player: Player, nightBpm: number): number
+	local until_ = slowUntil[player]
+	return if until_ and os.clock() < until_ then Night.firstNightBpm else nightBpm
+end
 Players.PlayerRemoving:Connect(function(player)
 	sessionNights[player] = nil
 	firstNight[player] = nil
+	slowUntil[player] = nil
 end)
 local nightStart = 0
 
@@ -140,7 +147,9 @@ local function startTraining(player: Player)
 	Focus.begin(player, os.clock())
 	-- Read now: the client completes the tutorial as Dawn starts, which can beat the payout.
 	firstNight[player] = player:GetAttribute("TutorialDone") == false
-	Rhythm.start(player, Night.bpm(progressNow()))
+	-- First night: a slower beat while the grace lasts, then the night's tempo (see the loop).
+	slowUntil[player] = if firstNight[player] then os.clock() + Night.firstNightGrace else nil
+	Rhythm.start(player, tempoFor(player, Night.bpm(progressNow())))
 end
 
 -- Focus hit 0: the player walks over to the party and plays as a partier until Dawn.
@@ -236,12 +245,12 @@ local function runNight()
 	while os.clock() - nightStart < Night.nightTime do
 		local progress = progressNow()
 		ReplicatedStorage:SetAttribute("NightClock", Night.clockText(progress))
-		if Night.bpm(progress) ~= bpm then
-			bpm = Night.bpm(progress)
-			for _, player in Players:GetPlayers() do
-				if Rhythm.isActive(player) then
-					Rhythm.changeTempo(player, bpm)
-				end
+		bpm = Night.bpm(progress)
+		for _, player in Players:GetPlayers() do
+			local want = tempoFor(player, bpm)
+			local has = player:GetAttribute("BeatNextBpm") or player:GetAttribute("BeatBpm")
+			if Rhythm.isActive(player) and has ~= want then
+				Rhythm.changeTempo(player, want)
 			end
 		end
 		Focus.tick(os.clock(), progress)

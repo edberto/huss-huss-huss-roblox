@@ -4,6 +4,7 @@
 local AvatarEditorService = game:GetService("AvatarEditorService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 local MarketplaceService = game:GetService("MarketplaceService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -898,7 +899,8 @@ function NightScreens.start()
 	resultsEvent.OnClientEvent:Connect(function(results: { any })
 		local topThree = false
 		for i, result in results do
-			if i <= 3 and result.userId == player.UserId then
+			-- Lasting the night counts too: a player who just won is the one to ask.
+			if result.userId == player.UserId and (i <= 3 or result.lasted == nil) then
 				topThree = true
 			end
 		end
@@ -911,6 +913,12 @@ function NightScreens.start()
 		end
 		if ask then
 			task.delay(4, pcall, ask) -- after the Dawn card has had its moment
+			-- Likes can't be prompted, only asked for (and never rewarded: Roblox rules).
+			task.delay(9, pcall, StarterGui.SetCore, StarterGui, "SendNotification", {
+				Title = "Enjoying Huss Huss Huss?",
+				Text = "A thumbs up on the game page really helps a solo dev!",
+				Duration = 8,
+			})
 		end
 	end)
 

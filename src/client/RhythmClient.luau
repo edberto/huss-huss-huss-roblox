@@ -294,6 +294,7 @@ function RhythmClient.start()
 	local RING_X = 36
 	local ringGlow =
 		make("UIStroke", { Color = Color3.fromHex("50DCFF"), Thickness = 8, Transparency = 0.5 })
+	local ringStroke = make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 4 })
 	make("Frame", { -- hit ring: white with a cyan glow that flares on every beat
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
@@ -303,7 +304,7 @@ function RhythmClient.start()
 		Parent = track,
 	}, {
 		corner(),
-		make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 4 }),
+		ringStroke,
 		make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundTransparency = 1,
@@ -628,6 +629,10 @@ function RhythmClient.start()
 			flashWord(style.text, style.color, 0.5)
 			tapStroke.Color = if grade == "Miss" then PINK else MINT
 			TweenService:Create(tapStroke, TweenInfo.new(0.3), { Color = BLACK }):Play()
+			-- The ring itself turns mint on a hit, pink on a miss: you can see you got the beat.
+			ringStroke.Color = if grade == "Miss" then PINK else MINT
+			TweenService:Create(ringStroke, TweenInfo.new(0.3), { Color = Color3.new(1, 1, 1) })
+				:Play()
 			RhythmClient.onResult(grade, skill)
 		end
 	)
