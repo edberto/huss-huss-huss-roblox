@@ -102,3 +102,4 @@ Manual place changes that a code publish doesn't carry. Newest first.
 - 2026-12-02 Badges batch 7 created in Production: Legend, Hall of Fame, Titan, Iron Chef, GOAT (35/38). Live with the next publish.
 - 2026-12-02 Production published as v0.4.7 (by Edbert): forgiving first night (half temptations/drain until tutorial done), partier target tag + nearest-trainer hint + dawn countdown, badges batch 7. Synced into Studio by script edits (Rojo not connected).
 - 2026-12-02 Production published as v0.4.8 (by Edbert): first-night 20 s grace + persistent beat hint, YOU LASTED UNTIL DAWN banner + 150 Huss first-night bonus, nights 120 s. Synced into Studio by script edits.
+- 2026-12-03 Badges batch 8 (last) created in Production: GOAT Baller, Gym Legend, Master Chef. All 38 badges have ids; live with the next publish.

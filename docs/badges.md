@@ -40,6 +40,6 @@ Icons: `assets/badges/<key>.png` (scripts/badges.py). Ids go in `src/server/serv
 | Gym_150 | Titan | Reached level 150 at Gym. | 4267896995985855 |
 | Burgers_150 | Iron Chef | Reached level 150 at Burgers. | 4402986194391552 |
 | rank_goat | GOAT | Reached the GOAT rank (450 total station levels). | 1379936388594502 |
-| Basketball_200 | GOAT Baller | Reached the top: level 200 at Basketball. | |
-| Gym_200 | Gym Legend | Reached the top: level 200 at Gym. | |
-| Burgers_200 | Master Chef | Reached the top: level 200 at Burgers. | |
+| Basketball_200 | GOAT Baller | Reached the top: level 200 at Basketball. | 3064349340816212 |
+| Gym_200 | Gym Legend | Reached the top: level 200 at Gym. | 4033706328100695 |
+| Burgers_200 | Master Chef | Reached the top: level 200 at Burgers. | 2294784808755396 |

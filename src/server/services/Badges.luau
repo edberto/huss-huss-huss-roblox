@@ -54,6 +54,9 @@ local created = { -- station level badges made so far (docs/badges.md)
 	Basketball_150 = 3313243103386572,
 	Gym_150 = 4267896995985855,
 	Burgers_150 = 4402986194391552,
+	Basketball_200 = 3064349340816212,
+	Gym_200 = 4033706328100695,
+	Burgers_200 = 2294784808755396,
 }
 for _, station in Night.stations do
 	for _, level in Badges.levels do
