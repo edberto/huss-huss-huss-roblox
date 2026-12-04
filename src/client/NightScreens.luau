@@ -437,7 +437,7 @@ function NightScreens.start()
 		AnchorPoint = Vector2.new(0.5, 0),
 		BackgroundTransparency = 1,
 		Position = UDim2.fromScale(0.5, 0.115),
-		Size = UDim2.fromScale(0.4, 0.065),
+		Size = UDim2.fromScale(0.44, 0.07),
 		Parent = dusk,
 	}, {
 		make("Configuration", { Name = "QuestCardAvoid" }), -- QuestClient folds its card off it
@@ -481,13 +481,7 @@ function NightScreens.start()
 			StationFx.play("clap", 1.1)
 			modeEvent:FireServer(mode)
 		end
-		button.Activated:Connect(pickMode)
-		Ui.bind(
-			button,
-			{ ({ Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven })[i] },
-			{ ({ Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonR1 })[i] },
-			pickMode
-		)
+		button.Activated:Connect(pickMode) -- no key badge: too small to carry one
 		modeParts[mode] = { button = button, stroke = stroke, title = title, sub = sub }
 	end
 	local function refreshModes()
