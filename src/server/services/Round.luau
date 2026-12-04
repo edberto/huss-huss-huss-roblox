@@ -156,12 +156,19 @@ end
 -- night drags (late, high focus) or the temptations wear them down (low focus). First nights
 -- get their own event names: that is where the onboarding funnel loses people.
 Players.PlayerRemoving:Connect(function(player)
-	if ReplicatedStorage:GetAttribute("Phase") ~= "Night" or player:GetAttribute("Team") ~= "Trainer" then
+	if
+		ReplicatedStorage:GetAttribute("Phase") ~= "Night"
+		or player:GetAttribute("Team") ~= "Trainer"
+	then
 		return
 	end
 	local prefix = if firstNight[player] then "QuitFirstNight" else "QuitNight"
 	Analytics.event(player, prefix .. "Progress", math.floor(progressNow() * 100)) -- % of the night
-	Analytics.event(player, prefix .. "Focus", math.floor(tonumber(player:GetAttribute("Focus")) or 0))
+	Analytics.event(
+		player,
+		prefix .. "Focus",
+		math.floor(tonumber(player:GetAttribute("Focus")) or 0)
+	)
 end)
 
 -- Focus hit 0: the player walks over to the party and plays as a partier until Dawn.
