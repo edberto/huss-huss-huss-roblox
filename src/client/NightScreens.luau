@@ -633,7 +633,8 @@ function NightScreens.start()
 		prompt.BackgroundColor3 = if spec.button then C.cream else C.pink
 		-- No button (bass drop): a slim strip at the top, clear of the note circles.
 		prompt.Position = UDim2.fromScale(0.5, if spec.button then 0.11 else 0.09)
-		prompt.Size = UDim2.fromScale(if spec.button then 0.42 else 0.34, if spec.button then 0.25 else 0.08)
+		prompt.Size =
+			UDim2.fromScale(if spec.button then 0.42 else 0.34, if spec.button then 0.25 else 0.08)
 		promptText.Position = UDim2.fromScale(0.06, if spec.button then 0.1 else 0.12)
 		promptText.Size = UDim2.fromScale(0.88, if spec.button then 0.26 else 0.56)
 		timerBack.Position = UDim2.fromScale(0.06, if spec.button then 0.43 else 0.76)

@@ -402,7 +402,8 @@ function PartyClient.start()
 			local ahead = due - now
 			if ahead >= 0 and ahead <= interval * 2 then
 				local rng = Random.new(math.floor(due * 1000))
-				dot.Position = UDim2.fromScale(rng:NextNumber(0.34, 0.74), rng:NextNumber(0.34, 0.58))
+				dot.Position =
+					UDim2.fromScale(rng:NextNumber(0.34, 0.74), rng:NextNumber(0.34, 0.58))
 				fakeRings[i].Scale = 1 + ahead / interval
 				dot.Visible = true
 			end
