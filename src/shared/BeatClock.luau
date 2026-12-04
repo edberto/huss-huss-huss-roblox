@@ -124,7 +124,14 @@ end
 
 -- Which of the 2 keys (1 = left, 2 = right) note `n` asks for, assuming 4 notes a bar.
 -- Medium: two left, two right, like a drum fill. Hard: one of these bar shapes, mixed per bar.
-local HARD_LANES = { { 1, 2, 1, 2 }, { 1, 1, 2, 2 }, { 2, 1, 1, 2 }, { 1, 2, 2, 1 }, { 2, 2, 1, 1 }, { 2, 1, 2, 1 } }
+local HARD_LANES = {
+	{ 1, 2, 1, 2 },
+	{ 1, 1, 2, 2 },
+	{ 2, 1, 1, 2 },
+	{ 1, 2, 2, 1 },
+	{ 2, 2, 1, 1 },
+	{ 2, 1, 2, 1 },
+}
 function BeatClock.lane(n: number, mode: string): number
 	if mode == "Hard" then
 		local bar = n // 4

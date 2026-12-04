@@ -428,7 +428,8 @@ function RhythmClient.start()
 	end
 
 	-- The HUSS button's usual place (it moves on Hard on a phone) and the ghost of its next spot.
-	local HOME = { anchor = tapButton.AnchorPoint, position = tapButton.Position, size = tapButton.Size }
+	local HOME =
+		{ anchor = tapButton.AnchorPoint, position = tapButton.Position, size = tapButton.Size }
 	local ghost = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,

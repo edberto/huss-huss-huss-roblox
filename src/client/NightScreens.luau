@@ -499,7 +499,9 @@ function NightScreens.start()
 			parts.title.Text = if locked and mode ~= "Easy"
 				then `🔒 {string.split(MODE_TEXT[mode][1], " ")[1]}`
 				else MODE_TEXT[mode][1]
-			parts.sub.Text = if locked and mode ~= "Easy" then "From night 2" else MODE_TEXT[mode][2]
+			parts.sub.Text = if locked and mode ~= "Easy"
+				then "From night 2"
+				else MODE_TEXT[mode][2]
 		end
 	end
 	player:GetAttributeChangedSignal("Mode"):Connect(refreshModes)
