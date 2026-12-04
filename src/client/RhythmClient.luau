@@ -376,7 +376,7 @@ function RhythmClient.start()
 	-- Medium/Hard: the first few seconds of a night say how to read the circles.
 	local modeHint = label({
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.24),
+		Position = UDim2.fromScale(0.5, 0.14), -- above the highest circle (0.18)
 		Size = UDim2.fromScale(0.5, 0.05),
 		Text = "Each circle is one tap. Hit them in order (1, 2, 3) as each ring closes.",
 		Visible = false,
