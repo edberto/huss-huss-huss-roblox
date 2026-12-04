@@ -460,9 +460,9 @@ function RhythmClient.start()
 	-- screen through the bar, so two queued notes are two circles (they used to stack in one spot
 	-- and read as one circle with a guide ring).
 	local function laneSpot(lane: number, index: number): UDim2
-		local k = index % 4
-		local x = (if lane == 1 then 0.36 else 0.64) + (if k % 2 == 0 then -0.05 else 0.05)
-		return UDim2.fromScale(x, 0.28 + 0.12 * k)
+		local k = index % 3 -- Medium/Hard bars have 3 notes
+		local x = (if lane == 1 then 0.36 else 0.64) + (if k == 1 then 0.05 else -0.05)
+		return UDim2.fromScale(x, 0.3 + 0.14 * k)
 	end
 	type Circle = {
 		frame: Frame,
@@ -566,7 +566,7 @@ function RhythmClient.start()
 	-- clear of the beat track (bottom left), the top bar and the side menu.
 	local function jumpSpot(time: number): UDim2
 		local rng = Random.new(math.floor(time * 1000))
-		return UDim2.fromScale(rng:NextNumber(0.42, 0.84), rng:NextNumber(0.3, 0.62))
+		return UDim2.fromScale(rng:NextNumber(0.5, 0.76), rng:NextNumber(0.34, 0.58)) -- a tight box
 	end
 
 	type Segment = { startTime: number, bpm: number, pattern: BeatClock.Pattern }

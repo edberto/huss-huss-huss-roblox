@@ -427,8 +427,8 @@ function NightScreens.start()
 	local modeEvent = remotes:WaitForChild("PickMode") :: RemoteEvent
 	local MODE_TEXT = {
 		Easy = { "EASY · x1", "Same beat", "Same beat" },
-		Medium = { "MEDIUM · x1.25", "Beat changes", "Beat changes · F / J" },
-		Hard = { "HARD · x1.5", "Button jumps", "Mixed F / J" },
+		Medium = { "MEDIUM · x1.5", "Beat changes", "Beat changes · F / J" },
+		Hard = { "HARD · x2", "Button jumps", "Mixed F / J" },
 	}
 	local function modeSub(mode: string): string
 		return MODE_TEXT[mode][if Ui.device() == "touch" then 2 else 3]
@@ -631,6 +631,13 @@ function NightScreens.start()
 		promptText.Text = spec.text
 		promptButton.Visible = spec.button ~= nil
 		prompt.BackgroundColor3 = if spec.button then C.cream else C.pink
+		-- No button (bass drop): a slim strip at the top, clear of the note circles.
+		prompt.Position = UDim2.fromScale(0.5, if spec.button then 0.11 else 0.09)
+		prompt.Size = UDim2.fromScale(if spec.button then 0.42 else 0.34, if spec.button then 0.25 else 0.08)
+		promptText.Position = UDim2.fromScale(0.06, if spec.button then 0.1 else 0.12)
+		promptText.Size = UDim2.fromScale(0.88, if spec.button then 0.26 else 0.56)
+		timerBack.Position = UDim2.fromScale(0.06, if spec.button then 0.43 else 0.76)
+		timerBack.Size = UDim2.fromScale(0.88, if spec.button then 0.08 else 0.14)
 		promptText.TextColor3 = if spec.button then C.navy else C.cream
 		prompt.Visible = true
 		timerFill.Size = UDim2.fromScale(1, 1)

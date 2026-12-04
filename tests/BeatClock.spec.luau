@@ -71,8 +71,11 @@ describe("BeatClock", function()
 	end)
 
 	it("assigns each note one of two keys", function()
-		expect({ BeatClock.lane(0, "Medium"), BeatClock.lane(1, "Medium") }).toEqual({ 1, 1 })
-		expect({ BeatClock.lane(2, "Medium"), BeatClock.lane(3, "Medium") }).toEqual({ 2, 2 })
+		local medium = {}
+		for n = 0, 5 do
+			table.insert(medium, BeatClock.lane(n, "Medium"))
+		end
+		expect(medium).toEqual({ 1, 1, 2, 2, 2, 1 }) -- 3-note bars: L L R, then R R L
 		local seen = {}
 		for n = 0, 63 do
 			local lane = BeatClock.lane(n, "Hard")

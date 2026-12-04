@@ -290,7 +290,7 @@ function PartyClient.start()
 	-- off-beat is a miss, which is the trap.
 	local fakeDots: { Frame } = {}
 	local fakeRings: { UIScale } = {}
-	for i = 1, 4 do
+	for i = 1, 2 do
 		fakeRings[i] = make("UIScale", {})
 		fakeDots[i] = make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -389,19 +389,20 @@ function PartyClient.start()
 		end
 		local now = workspace:GetServerTimeNow()
 		local interval = 60 / bpm
-		local half = math.floor((now - startTime) / interval - 0.25)
+		-- One fake every other beat (every beat was too much).
+		local half = math.floor(((now - startTime) / interval - 0.25) / 2)
 		if half > fakeHeard then
 			StationFx.play("kick", 1.15)
 		end
 		fakeHeard = half
-		-- Each fake is due a quarter beat after a beat, its ring closing over 2 beats (as real ones).
-		local first = math.ceil((now - startTime) / interval - 0.25)
+		-- Each fake is due a quarter beat after every other beat, its ring closing over 2 beats.
+		local first = math.ceil(((now - startTime) / interval - 0.25) / 2) * 2
 		for i, dot in fakeDots do
-			local due = startTime + (first + i - 0.75) * interval
+			local due = startTime + (first + 2 * (i - 1) + 0.25) * interval
 			local ahead = due - now
 			if ahead >= 0 and ahead <= interval * 2 then
 				local rng = Random.new(math.floor(due * 1000))
-				dot.Position = UDim2.fromScale(rng:NextNumber(0.3, 0.8), rng:NextNumber(0.28, 0.62))
+				dot.Position = UDim2.fromScale(rng:NextNumber(0.34, 0.74), rng:NextNumber(0.34, 0.58))
 				fakeRings[i].Scale = 1 + ahead / interval
 				dot.Visible = true
 			end
