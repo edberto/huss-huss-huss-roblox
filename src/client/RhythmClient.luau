@@ -281,8 +281,9 @@ function RhythmClient.start()
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		Position = UDim2.new(0, 16, 1, -16),
 		Size = UDim2.new(0.62, 0, 0, 60),
+		BackgroundTransparency = 1, -- osu-style circles now: this only holds the focus meter and combo
 		Parent = gui,
-	}, { corner(), stroke(3), gradient("2D1E5A", "190F37") })
+	})
 	-- Phones: the pill and the track shrink with the rest of the HUD (track width stays 62%).
 	local trackScale = make("UIScale", { Parent = track })
 	focusBar.Parent = track -- scales with it on phones
@@ -296,11 +297,12 @@ function RhythmClient.start()
 	local ringGlow =
 		make("UIStroke", { Color = Color3.fromHex("50DCFF"), Thickness = 8, Transparency = 0.5 })
 	local ringStroke = make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 4 })
-	make("Frame", { -- hit ring: white with a cyan glow that flares on every beat
+	make("Frame", { -- the old bar's hit ring: kept for its strokes' colour feedback, not shown
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, RING_X, 0.5, 0),
 		Size = UDim2.fromOffset(44, 44),
+		Visible = false,
 		ZIndex = 3,
 		Parent = track,
 	}, {
@@ -441,6 +443,40 @@ function RhythmClient.start()
 		corner(),
 		make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 4, Transparency = 0.55 }),
 	})
+
+	-- Note circles (osu-style): a pool reused every frame.
+	local APPROACH_BEATS = 2 -- the ring starts closing this many beats before the note
+	local CIRCLE = 0.2 -- circle size off the button, fraction of screen height
+	local LANE_SPOTS = { UDim2.fromScale(0.38, 0.5), UDim2.fromScale(0.62, 0.5) } -- Medium keys: F left, J right
+	type Circle = { frame: Frame, ring: UIStroke, ringScale: UIScale, key: TextLabel }
+	local circles: { Circle } = {}
+	for i = 1, 8 do
+		local ring = make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 4 })
+		local ringScale = make("UIScale", {})
+		local key = Ui.label({
+			FontFace = Ui.display,
+			Size = UDim2.fromScale(1, 1),
+			Text = "",
+			TextColor3 = NAVY,
+		}, { make("UIPadding", { PaddingTop = UDim.new(0.22, 0), PaddingBottom = UDim.new(0.18, 0) }) })
+		local frame = make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = CREAM,
+			Visible = false,
+			Parent = gui,
+		}, {
+			corner(),
+			make("UIStroke", { Color = NAVY, Thickness = 4 }),
+			key,
+			make("Frame", { -- the approach ring
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				BackgroundTransparency = 1,
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(1, 1),
+			}, { corner(), ring, ringScale }),
+		})
+		circles[i] = { frame = frame, ring = ring, ringScale = ringScale, key = key }
+	end
 
 	-- Tonight's mode (Round sets it when training starts). Medium/Hard on keyboard or controller:
 	-- each note needs its own key, F/J or LB/RB. Hard on a phone: the button jumps every note.
@@ -602,7 +638,7 @@ function RhythmClient.start()
 					* span
 			if x >= RING_X and x <= RING_X + span then
 				tick.Position = UDim2.new(0, x, 0.5, 0)
-				tick.Visible = true
+				tick.Visible = false -- the bar is gone (osu-style circles)
 			end
 		end
 		-- Notes to draw: this segment's up to a waiting tempo step's bar line, then the step's.
@@ -647,27 +683,46 @@ function RhythmClient.start()
 				})
 			end
 		end
-		for i, dot in dots do
-			local note = upcoming[i]
-			local ahead = if note then note.time - now else math.huge
-			local x = RING_X + ahead / (interval * BEATS_SHOWN) * span
-			if note and x >= RING_X - 20 and x <= RING_X + span then
-				local skill = note.skill
-				local size = if skill then 36 else 24
-				dot.Size = UDim2.fromOffset(size, size)
-				dot.BackgroundColor3 = if skill then ORANGE else CREAM
-				local star = dot:FindFirstChild("Star") :: TextLabel
-				local key = dot:FindFirstChild("Key") :: TextLabel
-				local keys = usesKeys()
-				star.Visible = skill and not keys
-				key.Text = if keys then keyName(note.lane) else ""
-				if keys then
-					dot.Size = UDim2.fromOffset(size + 8, size + 8)
-					dot.BackgroundColor3 = LANE_COLORS[note.lane]
+		-- osu-style: each note is a circle where it is to be hit, with a ring shrinking onto it.
+		-- Hit when the ring closes. Circles on the HUSS button (Easy, Medium on a phone) are just
+		-- the ring: the button is the circle.
+		local keys, jumping = usesKeys(), jumps()
+		local approach = interval * APPROACH_BEATS
+		local used = 0
+		for _, note in upcoming do
+			local ahead = note.time - now
+			if ahead <= approach and ahead >= -0.12 and used < #circles then
+				used += 1
+				local c = circles[used]
+				local onButton = not keys and not jumping
+				if onButton then -- sit exactly on the button
+					c.frame.AnchorPoint = tapButton.AnchorPoint
+					c.frame.Position = tapButton.Position
+					c.frame.Size = tapButton.Size
+				else
+					c.frame.AnchorPoint = Vector2.new(0.5, 0.5)
+					c.frame.Position = if keys and nightMode() ~= "Hard"
+						then LANE_SPOTS[note.lane]
+						else jumpSpot(note.time)
+					c.frame.Size = UDim2.fromScale(CIRCLE, CIRCLE)
 				end
-				dot.Position = UDim2.new(0, x, 0.5, 0)
-				dot.Visible = true
+				c.frame.SizeConstraint = Enum.SizeConstraint.RelativeYY
+				c.frame.BackgroundTransparency = if onButton then 1 else 0.05
+				c.frame.BackgroundColor3 = if note.skill
+					then ORANGE
+					elseif keys then LANE_COLORS[note.lane]
+					else CREAM
+				c.key.Text = if onButton then "" elseif keys then keyName(note.lane) elseif note.skill then "★" else ""
+				local t = math.clamp(ahead / approach, 0, 1)
+				c.ringScale.Scale = 1 + 2 * t
+				c.ring.Color = if note.skill then ORANGE else Color3.new(1, 1, 1)
+				c.ring.Transparency = 0.1 + 0.6 * t
+				c.frame.ZIndex = 20 - used -- the next note on top
+				c.frame.Visible = true
 			end
+		end
+		for i = used + 1, #circles do
+			circles[i].frame.Visible = false
 		end
 		-- Hard on a phone: the button sits where the next note is to be hit; a ghost ring shows
 		-- the spot after that.

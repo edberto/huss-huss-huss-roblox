@@ -14,8 +14,8 @@ local HINTS = {
 	dusk = if game:GetService("UserInputService").TouchEnabled
 		then "Pick your practice! Earbuds? Tap Settings"
 		else "Pick your practice!",
-	beat = "Tap HUSS when a dot hits the ring. Get 4 in a row!",
-	skill = "Orange dot = skill move, x2!",
+	beat = "Tap when the ring closes on the circle. Get 4 in a row!",
+	skill = "Orange circle = skill move, x2!",
 	temptation = "Say no! Tap before it runs out",
 	partiers = "Partiers will distract you. Last till dawn!",
 	done = "First night done! +100 Huss. Spend it in the Shop",

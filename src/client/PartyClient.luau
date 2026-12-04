@@ -237,21 +237,6 @@ function PartyClient.start()
 	end)
 
 	-- Trainer effects -------------------------------------------------------------------------
-	-- Same frame as the beat track (RhythmClient) so the flyer and fake beats sit on it.
-	local trackOverlay = make("Frame", {
-		AnchorPoint = Vector2.new(0, 1),
-		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 16, 1, -16),
-		Size = UDim2.new(0.62, 0, 0, 60),
-		Parent = gui,
-	})
-	-- Phones: scale exactly like the beat track (RhythmClient), so fake beats ride on it.
-	local overlayScale = make("UIScale", { Parent = trackOverlay })
-	Ui.onResize(function()
-		local s = Ui.hudScale()
-		overlayScale.Scale = s
-		trackOverlay.Size = UDim2.new(0.62 / s, 0, 0, 60)
-	end)
 	-- The Invite flyer covers the beat track until it times out, or until you toss it (tap it,
 	-- E, or X on a controller).
 	local flyer = make("TextButton", {
@@ -259,18 +244,34 @@ function PartyClient.start()
 		AutoButtonColor = false,
 		BackgroundColor3 = C.gold,
 		FontFace = Ui.font,
-		Position = UDim2.fromScale(0.45, 0.3),
+		Position = UDim2.fromScale(0.42, 0.48),
 		Rotation = -8,
-		Size = UDim2.fromOffset(120, 110),
-		Text = "PARTY\nTONIGHT",
-		TextColor3 = C.partyWall,
-		TextScaled = true,
+		Size = UDim2.fromScale(0.46, 0.46), -- big: it covers part of the screen until tossed
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Text = "",
 		Visible = false,
-		ZIndex = 5,
-		Parent = trackOverlay,
+		ZIndex = 30,
+		Parent = gui,
 	}, {
-		corner(4),
-		make("UIPadding", { PaddingTop = UDim.new(0.2, 0), PaddingBottom = UDim.new(0.2, 0) }),
+		corner(10),
+		make("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = C.partyWall, Thickness = 5 }),
+		label({
+			FontFace = Ui.font,
+			Position = UDim2.fromScale(0.08, 0.1),
+			Size = UDim2.fromScale(0.84, 0.55),
+			Text = "PARTY\nTONIGHT",
+			TextColor3 = C.partyWall,
+			ZIndex = 31,
+		}),
+		label({
+			BackgroundColor3 = C.partyWall,
+			BackgroundTransparency = 0,
+			Position = UDim2.fromScale(0.08, 0.72),
+			Size = UDim2.fromScale(0.84, 0.16),
+			Text = "TAP ME TO REMOVE",
+			TextColor3 = C.gold,
+			ZIndex = 31,
+		}, { corner(6) }),
 	})
 	local function tossFlyer()
 		flyer.Visible = false
@@ -281,17 +282,47 @@ function PartyClient.start()
 	end)
 	flyer.Activated:Connect(tossFlyer)
 	Ui.bind(flyer, { Enum.KeyCode.E }, { Enum.KeyCode.ButtonX }, tossFlyer)
+	-- Speaker: fake pink circles with closing rings, like real notes (RhythmClient), between
+	-- the real ones and at their own spots. Tapping them does nothing; tapping the real button
+	-- off-beat is a miss, which is the trap.
 	local fakeDots: { Frame } = {}
+	local fakeRings: { UIScale } = {}
 	for i = 1, 4 do
+		fakeRings[i] = make("UIScale", {})
 		fakeDots[i] = make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundColor3 = C.pink,
-			Size = UDim2.fromOffset(24, 24),
+			Size = UDim2.fromScale(0.2, 0.2),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			Visible = false,
 			ZIndex = 4,
-			Parent = trackOverlay,
-		}, { corner() })
+			Parent = gui,
+		}, {
+			corner(),
+			make("UIStroke", { Color = C.partyWall, Thickness = 4 }),
+			label({ FontFace = Ui.font, Size = UDim2.fromScale(1, 1), Text = "✕", TextColor3 = Color3.new(1, 1, 1) }),
+			make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				BackgroundTransparency = 1,
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(1, 1),
+			}, { corner(), make("UIStroke", { Color = C.pink, Thickness = 4 }), fakeRings[i] }),
+		})
 	end
+	local fakeWarning = label({
+		AnchorPoint = Vector2.new(0.5, 0),
+		BackgroundColor3 = C.pink,
+		BackgroundTransparency = 0,
+		Position = UDim2.fromScale(0.5, 0.15),
+		Size = UDim2.fromOffset(300, 34),
+		Text = "PINK = FAKE! Don't tap them",
+		TextColor3 = Color3.new(1, 1, 1),
+		Visible = false,
+		Parent = gui,
+	}, {
+		corner(10),
+		make("UIPadding", { PaddingTop = UDim.new(0.15, 0), PaddingBottom = UDim.new(0.15, 0) }),
+	})
 	local danceBorder = make("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
@@ -321,6 +352,10 @@ function PartyClient.start()
 			end)
 		elseif ability == "Speaker" then
 			speakerUntil = os.clock() + duration
+			fakeWarning.Visible = true
+			task.delay(duration, function()
+				fakeWarning.Visible = os.clock() < speakerUntil
+			end)
 		elseif ability == "Dance" then
 			danceBorder.Visible = true
 			danceBanner.Visible = true
@@ -351,14 +386,15 @@ function PartyClient.start()
 			StationFx.play("kick", 1.15)
 		end
 		fakeHeard = half
-		-- Same geometry as RhythmClient's real dots (ring at 36, 4 beats across the span).
-		local span = trackOverlay.AbsoluteSize.X / overlayScale.Scale - 36 - 100
+		-- Each fake is due a quarter beat after a beat, its ring closing over 2 beats (as real ones).
 		local first = math.ceil((now - startTime) / interval - 0.25)
 		for i, dot in fakeDots do
-			local ahead = startTime + (first + i - 0.75) * interval - now
-			local x = 36 + ahead / (interval * 4) * span
-			if x >= 36 and x <= 36 + span then
-				dot.Position = UDim2.new(0, x, 0.5, 0)
+			local due = startTime + (first + i - 0.75) * interval
+			local ahead = due - now
+			if ahead >= 0 and ahead <= interval * 2 then
+				local rng = Random.new(math.floor(due * 1000))
+				dot.Position = UDim2.fromScale(rng:NextNumber(0.3, 0.8), rng:NextNumber(0.28, 0.62))
+				fakeRings[i].Scale = 1 + ahead / interval
 				dot.Visible = true
 			end
 		end
