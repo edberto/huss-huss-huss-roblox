@@ -591,7 +591,8 @@ function RhythmClient.start()
 				note -= 1
 			end
 			if current.startTime ~= clickStart then
-				clickStart, clickBeat, clapNote = current.startTime, math.min(beat, -1), math.min(note, -1)
+				clickStart, clickBeat, clapNote =
+					current.startTime, math.min(beat, -1), math.min(note, -1)
 			end
 			if current.startTime ~= musicStart then
 				musicBeats = if musicBpm > 0

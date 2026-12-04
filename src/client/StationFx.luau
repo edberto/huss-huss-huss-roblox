@@ -39,7 +39,8 @@ local VOLUMES =
 	{ kick = 0.6, clap = 0.9, music_Basketball = 0.5, music_Gym = 0.5, music_Burgers = 0.4 }
 -- The training groove; Settings → BEAT scales these (player attribute "Vol_beat", 0-2) and
 -- SOUNDS scales the rest: the voice and effects ("Vol_sfx").
-local BEAT = { kick = true, clap = true, music_Basketball = true, music_Gym = true, music_Burgers = true }
+local BEAT =
+	{ kick = true, clap = true, music_Basketball = true, music_Gym = true, music_Burgers = true }
 local MUSIC_BPM, MUSIC_LOOP = 100, 76.8 -- 32 bars at 100 BPM
 
 local ALMOST_COOLDOWN = 20
