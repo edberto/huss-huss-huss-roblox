@@ -123,14 +123,15 @@ function BeatClock.isSkillBeat(note: number, pattern: Pattern?): boolean
 end
 
 -- Which of the 2 keys (1 = left, 2 = right) note `n` asks for, assuming 4 notes a bar.
--- Medium: two left, two right, like a drum fill. Hard: one of these bar shapes, mixed per bar.
+-- Medium: two left, two right, like a drum fill. Hard: one of these bar shapes, mixed per bar
+-- (no straight L-R-L-R: that was too hard to read).
 local HARD_LANES = {
-	{ 1, 2, 1, 2 },
+	{ 1, 1, 1, 2 },
 	{ 1, 1, 2, 2 },
 	{ 2, 1, 1, 2 },
 	{ 1, 2, 2, 1 },
 	{ 2, 2, 1, 1 },
-	{ 2, 1, 2, 1 },
+	{ 2, 2, 2, 1 },
 }
 function BeatClock.lane(n: number, mode: string): number
 	if mode == "Hard" then

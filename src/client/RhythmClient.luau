@@ -373,6 +373,15 @@ function RhythmClient.start()
 	})
 	local hitStroke =
 		make("UIStroke", { Color = BLACK, Thickness = 4, Transparency = 1, Parent = hitWord })
+	-- Medium/Hard: the first few seconds of a night say how to read the circles.
+	local modeHint = label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.24),
+		Size = UDim2.fromScale(0.5, 0.05),
+		Text = "Each circle is one beat. Hit it when its ring closes, in order.",
+		Visible = false,
+		Parent = gui,
+	}, { make("UIStroke", { Color = BLACK, Thickness = 3 }) })
 
 	gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -445,7 +454,7 @@ function RhythmClient.start()
 	})
 
 	-- Note circles (osu-style): a pool reused every frame.
-	local APPROACH_BEATS = 2 -- the ring starts closing this many beats before the note
+	local APPROACH_BEATS = 3 -- the ring starts closing this many beats before the note
 	local CIRCLE = 0.2 -- circle size off the button, fraction of screen height
 	local LANE_SPOTS = { UDim2.fromScale(0.38, 0.5), UDim2.fromScale(0.62, 0.5) } -- Medium keys: F left, J right
 	type Circle = { frame: Frame, ring: UIStroke, ringScale: UIScale, key: TextLabel }
@@ -595,6 +604,12 @@ function RhythmClient.start()
 					current.startTime, math.min(beat, -1), math.min(note, -1)
 			end
 			if current.startTime ~= musicStart then
+				if musicBpm == 0 and nightMode() ~= "Easy" then -- a new night, not a tempo step
+					modeHint.Visible = true
+					task.delay(8, function()
+						modeHint.Visible = false
+					end)
+				end
 				musicBeats = if musicBpm > 0
 					then musicBeats + (current.startTime - musicStart) * musicBpm / 60
 					else 0
