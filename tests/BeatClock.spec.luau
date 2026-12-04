@@ -57,4 +57,28 @@ describe("BeatClock", function()
 		note = BeatClock.nearest(10, 120, 11.70, gym)
 		expect(note).toBe(3)
 	end)
+
+	it("changes the bar pattern every 4 bars in a phrase list", function()
+		local phrases = { { 0, 2, 4, 6 }, { 1, 3, 5, 7 } } -- 120 BPM: a bar is 2 s, start 0
+		expect(BeatClock.notesPerBar(phrases)).toBe(4)
+		expect(BeatClock.noteTime(0, 120, 0, phrases)).toBeCloseTo(0) -- bar 0, phrase 1
+		expect(BeatClock.noteTime(0, 120, 16, phrases)).toBeCloseTo(8.25) -- bar 4, phrase 2
+		expect(BeatClock.noteTime(0, 120, 32, phrases)).toBeCloseTo(16) -- bar 8, back to 1
+		local note, offset = BeatClock.nearest(0, 120, 8.27, phrases)
+		expect(note).toBe(16)
+		expect(offset).toBeCloseTo(0.02)
+		expect(BeatClock.isSkillBeat(19, phrases)).toBe(true)
+	end)
+
+	it("assigns each note one of two keys", function()
+		expect({ BeatClock.lane(0, "Medium"), BeatClock.lane(1, "Medium") }).toEqual({ 1, 1 })
+		expect({ BeatClock.lane(2, "Medium"), BeatClock.lane(3, "Medium") }).toEqual({ 2, 2 })
+		local seen = {}
+		for n = 0, 63 do
+			local lane = BeatClock.lane(n, "Hard")
+			expect(lane == 1 or lane == 2).toBe(true)
+			seen[lane] = (seen[lane] or 0) + 1
+		end
+		expect(seen[1] > 16 and seen[2] > 16).toBe(true) -- both keys, roughly evenly
+	end)
 end)

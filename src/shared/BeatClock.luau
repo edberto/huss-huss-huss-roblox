@@ -7,8 +7,23 @@
 
 export type Grade = "Perfect" | "Good" | "Almost" | "Miss"
 -- Note positions in eighth notes within a 4-beat bar (0-7, ascending). Notes are numbered
--- 0, 1, 2... across bars; the last note of each bar is the skill move.
-export type Pattern = { number }
+-- 0, 1, 2... across bars; the last note of each bar is the skill move. A phrase list (one bar
+-- pattern per entry, all the same length) changes the bar every PHRASE_BARS bars, in order.
+export type Pattern = { any } -- { number } or { { number } }
+local PHRASE_BARS = 4
+
+-- The bar pattern used in bar `bar`.
+local function barPattern(p: Pattern, bar: number): { number }
+	if type(p[1]) == "table" then
+		return p[(bar // PHRASE_BARS) % #p + 1]
+	end
+	return p :: { number }
+end
+
+-- Notes in one bar.
+function BeatClock.notesPerBar(pattern: Pattern?): number
+	return #barPattern(pattern or BeatClock.everyBeat, 0)
+end
 
 local BeatClock = {}
 
@@ -23,8 +38,10 @@ BeatClock.windows = table.freeze({
 
 -- When note `n` is due.
 function BeatClock.noteTime(startTime: number, bpm: number, n: number, pattern: Pattern?): number
-	local p = pattern or BeatClock.everyBeat
-	return startTime + ((n // #p) * 8 + p[n % #p + 1]) * 30 / bpm
+	local count = BeatClock.notesPerBar(pattern)
+	local bar = n // count
+	return startTime
+		+ (bar * 8 + barPattern(pattern or BeatClock.everyBeat, bar)[n % count + 1]) * 30 / bpm
 end
 
 -- Nearest note to time `t` and the offset from it in seconds (negative = early).
@@ -34,11 +51,11 @@ function BeatClock.nearest(
 	t: number,
 	pattern: Pattern?
 ): (number, number)
-	local p = pattern or BeatClock.everyBeat
+	local count = BeatClock.notesPerBar(pattern)
 	local bar = math.floor((t - startTime) / (240 / bpm))
 	local best, bestOffset = 0, math.huge
-	for n = (bar - 1) * #p, (bar + 2) * #p - 1 do
-		local offset = t - BeatClock.noteTime(startTime, bpm, n, p)
+	for n = math.max(0, (bar - 1) * count), (bar + 2) * count - 1 do
+		local offset = t - BeatClock.noteTime(startTime, bpm, n, pattern)
 		if math.abs(offset) < math.abs(bestOffset) then
 			best, bestOffset = n, offset
 		end
@@ -100,8 +117,19 @@ end
 
 -- The last note of every bar is the station's skill move; the others are "huss" taps.
 function BeatClock.isSkillBeat(note: number, pattern: Pattern?): boolean
-	local count = #(pattern or BeatClock.everyBeat)
+	local count = BeatClock.notesPerBar(pattern)
 	return note % count == count - 1
+end
+
+-- Which of the 2 keys (1 = left, 2 = right) note `n` asks for, assuming 4 notes a bar.
+-- Medium: two left, two right, like a drum fill. Hard: one of these bar shapes, mixed per bar.
+local HARD_LANES = { { 1, 2, 1, 2 }, { 1, 1, 2, 2 }, { 2, 1, 1, 2 }, { 1, 2, 2, 1 }, { 2, 2, 1, 1 }, { 2, 1, 2, 1 } }
+function BeatClock.lane(n: number, mode: string): number
+	if mode == "Hard" then
+		local bar = n // 4
+		return HARD_LANES[(bar * 5 + bar // 3 + (bar * bar) % 5) % #HARD_LANES + 1][n % 4 + 1]
+	end
+	return if n % 4 < 2 then 1 else 2
 end
 
 return BeatClock

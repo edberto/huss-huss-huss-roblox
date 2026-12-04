@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local BeatClock = require(ReplicatedStorage.Shared.BeatClock)
 local Night = require(ReplicatedStorage.Shared.Night)
@@ -347,6 +348,14 @@ function RhythmClient.start()
 			corner(),
 			make("UIStroke", { Color = BLACK, Thickness = 3 }),
 			Ui.label({ Name = "Star", Size = UDim2.fromScale(1, 1), Text = "★", ZIndex = 2 }),
+			Ui.label({
+				Name = "Key",
+				FontFace = Ui.display,
+				Size = UDim2.fromScale(1, 1),
+				Text = "",
+				TextColor3 = NAVY,
+				ZIndex = 3,
+			}),
 		})
 	end
 
@@ -418,6 +427,51 @@ function RhythmClient.start()
 		TweenService:Create(hitStroke, fade, { Transparency = 1 }):Play()
 	end
 
+	-- The HUSS button's usual place (it moves on Hard on a phone) and the ghost of its next spot.
+	local HOME = { anchor = tapButton.AnchorPoint, position = tapButton.Position, size = tapButton.Size }
+	local ghost = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(0.24, 0.24),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Visible = false,
+		Parent = gui,
+	}, {
+		corner(),
+		make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 4, Transparency = 0.55 }),
+	})
+
+	-- Tonight's mode (Round sets it when training starts). Medium/Hard on keyboard or controller:
+	-- each note needs its own key, F/J or LB/RB. Hard on a phone: the button jumps every note.
+	local LANE_KEYS = {
+		[Enum.KeyCode.F] = 1,
+		[Enum.KeyCode.J] = 2,
+		[Enum.KeyCode.ButtonL1] = 1,
+		[Enum.KeyCode.ButtonR1] = 2,
+	}
+	local LANE_COLORS = { Color3.fromHex("50DCFF"), Color3.fromHex("FF78C8") }
+	local function nightMode(): string
+		return Night.modeOf(player:GetAttribute("NightMode"))
+	end
+	local function usesKeys(): boolean
+		return nightMode() ~= "Easy" and Ui.device() ~= "touch"
+	end
+	local function jumps(): boolean
+		return nightMode() == "Hard" and Ui.device() == "touch"
+	end
+	local function keyName(lane: number): string
+		if Ui.device() == "pad" then
+			return if lane == 1 then "LB" else "RB"
+		end
+		return if lane == 1 then "F" else "J"
+	end
+	-- Where the jumping button sits for the note due at `time`: random but the same every frame,
+	-- clear of the beat track (bottom left), the top bar and the side menu.
+	local function jumpSpot(time: number): UDim2
+		local rng = Random.new(math.floor(time * 1000))
+		return UDim2.fromScale(rng:NextNumber(0.42, 0.84), rng:NextNumber(0.3, 0.62))
+	end
+
 	type Segment = { startTime: number, bpm: number, pattern: BeatClock.Pattern }
 	local function readSegment(startKey: string, bpmKey: string): Segment?
 		local startTime, bpm = player:GetAttribute(startKey), player:GetAttribute(bpmKey)
@@ -425,7 +479,10 @@ function RhythmClient.start()
 			then {
 				startTime = startTime,
 				bpm = bpm,
-				pattern = Night.pattern(player:GetAttribute("Station")),
+				pattern = Night.pattern(
+					player:GetAttribute("Station"),
+					player:GetAttribute("NightMode")
+				),
 			}
 			else nil
 	end
@@ -445,7 +502,7 @@ function RhythmClient.start()
 		local previous = nextSegment
 		nextSegment = readSegment("BeatNextStart", "BeatNextBpm")
 		if nextSegment and not previous then
-			flashWord("TEMPO UP!", ORANGE, 1.4) -- a bar ahead of the change
+			flashWord(`TEMPO UP! {nextSegment.bpm} BPM`, ORANGE, 1.4) -- a bar ahead of the change
 			StationFx.play("tempo")
 		end
 	end
@@ -528,6 +585,7 @@ function RhythmClient.start()
 		focusBar.Visible = current ~= nil
 		tapButton.Visible = current ~= nil
 		if not current then
+			ghost.Visible = false
 			return
 		end
 		local now = workspace:GetServerTimeNow()
@@ -546,7 +604,8 @@ function RhythmClient.start()
 			end
 		end
 		-- Notes to draw: this segment's up to a waiting tempo step's bar line, then the step's.
-		local upcoming: { { time: number, skill: boolean } } = {}
+		local upcoming: { { time: number, skill: boolean, lane: number } } = {}
+		local mode = nightMode()
 		local waiting = if nextSegment and nextSegment ~= current then nextSegment else nil
 		local cutoff = if waiting then waiting.startTime else math.huge
 		-- (Parenthesised: nearest() also returns the offset, which must not reach math.max.)
@@ -566,10 +625,11 @@ function RhythmClient.start()
 			if time >= cutoff then
 				break
 			end
-			table.insert(
-				upcoming,
-				{ time = time, skill = BeatClock.isSkillBeat(beat, current.pattern) }
-			)
+			table.insert(upcoming, {
+				time = time,
+				skill = BeatClock.isSkillBeat(beat, current.pattern),
+				lane = BeatClock.lane(beat, mode),
+			})
 		end
 		if waiting then
 			for beat = 0, #dots - #upcoming - 1 do
@@ -581,6 +641,7 @@ function RhythmClient.start()
 						waiting.pattern
 					),
 					skill = BeatClock.isSkillBeat(beat, waiting.pattern),
+					lane = BeatClock.lane(beat, mode),
 				})
 			end
 		end
@@ -594,19 +655,84 @@ function RhythmClient.start()
 				dot.Size = UDim2.fromOffset(size, size)
 				dot.BackgroundColor3 = if skill then ORANGE else CREAM
 				local star = dot:FindFirstChild("Star") :: TextLabel
-				star.Visible = skill
+				local key = dot:FindFirstChild("Key") :: TextLabel
+				local keys = usesKeys()
+				star.Visible = skill and not keys
+				key.Text = if keys then keyName(note.lane) else ""
+				if keys then
+					dot.Size = UDim2.fromOffset(size + 8, size + 8)
+					dot.BackgroundColor3 = LANE_COLORS[note.lane]
+				end
 				dot.Position = UDim2.new(0, x, 0.5, 0)
 				dot.Visible = true
 			end
 		end
+		-- Hard on a phone: the button sits where the next note is to be hit; a ghost ring shows
+		-- the spot after that.
+		if jumps() then
+			local target, after = nil, nil
+			for i, note in upcoming do
+				if note.time >= now - 0.15 then
+					target, after = note, upcoming[i + 1]
+					break
+				end
+			end
+			tapButton.AnchorPoint = Vector2.new(0.5, 0.5)
+			tapButton.Size = UDim2.fromScale(0.24, 0.24)
+			if target then
+				tapButton.Position = jumpSpot(target.time)
+			end
+			ghost.Visible = after ~= nil
+			if after then
+				ghost.Position = jumpSpot(after.time)
+			end
+		else
+			tapButton.AnchorPoint = HOME.anchor
+			tapButton.Position = HOME.position
+			tapButton.Size = HOME.size
+			ghost.Visible = false
+		end
 	end)
 
+	-- Medium/Hard on keyboard or controller: the HUSS button and Space don't count, the note's key does.
 	local function tap()
-		if segment then
-			tapEvent:FireServer(workspace:GetServerTimeNow())
+		if not segment then
+			return
 		end
+		if usesKeys() then
+			flashWord(`USE {keyName(1)} / {keyName(2)}`, PINK, 0.8)
+			return
+		end
+		tapEvent:FireServer(workspace:GetServerTimeNow())
 	end
 	tapButton.Activated:Connect(tap)
+	-- A wrong key spends the note: no second try with the right one.
+	local spent: { [string]: boolean } = {}
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		local lane = LANE_KEYS[input.KeyCode]
+		if gameProcessed or not lane or not usesKeys() or not track.Visible then
+			return
+		end
+		local now = workspace:GetServerTimeNow()
+		local current = segmentAt(now)
+		if not current then
+			return
+		end
+		local note = BeatClock.nearest(current.startTime, current.bpm, now, current.pattern)
+		local id = `{current.startTime}:{note}`
+		if spent[id] then
+			return
+		end
+		if BeatClock.lane(note, nightMode()) ~= lane then
+			spent[id] = true
+			flashWord("WRONG KEY", PINK, 0.5)
+			ringStroke.Color = PINK
+			TweenService:Create(ringStroke, TweenInfo.new(0.3), { Color = Color3.new(1, 1, 1) })
+				:Play()
+			return
+		end
+		tapEvent:FireServer(now)
+	end)
 	-- Keys are ignored while typing in chat (Ui.bind skips game-processed input).
 	Ui.bind(tapButton, { Enum.KeyCode.Space }, { Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2 }, tap)
 

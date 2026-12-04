@@ -35,6 +35,7 @@ export type Result = {
 	boosted: boolean?,
 	secondNight: boolean?, -- the session's second night, paid double
 	firstDawn: boolean?, -- lasted all of their first night (bonus Huss)
+	mode: string?, -- difficulty mode played (Huss multiplier)
 }
 
 local Round = {}
@@ -146,6 +147,11 @@ local function startTraining(player: Player)
 	Focus.begin(player, os.clock())
 	-- Read now: the client completes the tutorial as Dawn starts, which can beat the payout.
 	firstNight[player] = player:GetAttribute("TutorialDone") == false
+	-- The mode in play tonight (Rhythm reads it for the pattern, the client for the controls).
+	player:SetAttribute(
+		"NightMode",
+		if firstNight[player] then "Easy" else Night.modeOf(player:GetAttribute("Mode"))
+	)
 	-- First night: a slower beat while the grace lasts, then the night's tempo (see the loop).
 	slowUntil[player] = if firstNight[player] then os.clock() + Night.firstNightGrace else nil
 	Rhythm.start(player, tempoFor(player, Night.bpm(progressNow())))
@@ -396,6 +402,10 @@ function Round.run()
 					playing(), -- placement bonuses count real players in the night only
 					result.lasted == nil
 				)
+				-- Medium and Hard pay more; stacks with the station bonus.
+				local mode = Night.modeOf(player:GetAttribute("NightMode"))
+				hp = math.floor(hp * Night.modeInfo[mode].multiplier)
+				result.mode = mode
 				-- Lasting your whole first night is the win the game is about: make it count.
 				if result.lasted == nil and firstNight[player] then
 					hp += Night.firstDawnBonus

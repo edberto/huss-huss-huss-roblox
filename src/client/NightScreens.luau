@@ -421,6 +421,91 @@ function NightScreens.start()
 	refreshSkip()
 	skipButton = skip
 
+	-- Mode row under the title: Easy / Medium / Hard, picked per night and kept until changed.
+	-- Picking is the confirmation (no DONE); it stays on screen for the whole Dusk. A first
+	-- night is always Easy, so Medium and Hard show a lock until then.
+	local modeEvent = remotes:WaitForChild("PickMode") :: RemoteEvent
+	local MODE_TEXT = {
+		Easy = { "EASY · x1", "One button, same beat" },
+		Medium = { "MEDIUM · x1.25", "Beat changes · 2 keys on PC" },
+		Hard = { "HARD · x1.5", "Mixed keys · button jumps (phone)" },
+	}
+	local modeRow = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		BackgroundTransparency = 1,
+		Position = UDim2.fromScale(0.5, 0.13),
+		Size = UDim2.fromScale(0.5, 0.075),
+		Parent = dusk,
+	}, {
+		make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0.02, 0),
+		}),
+	})
+	local modeParts: { [string]: { button: TextButton, stroke: UIStroke, title: TextLabel, sub: TextLabel } } =
+		{}
+	for i, mode in Night.modes do
+		local stroke = make("UIStroke", {
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Color = C.navy,
+			Thickness = 3,
+		})
+		local title = label({
+			Position = UDim2.fromScale(0, 0.06),
+			Size = UDim2.fromScale(1, 0.55),
+			FontFace = Ui.display,
+			Text = MODE_TEXT[mode][1],
+		})
+		local sub = label({
+			Position = UDim2.fromScale(0.04, 0.6),
+			Size = UDim2.fromScale(0.92, 0.32),
+			Text = MODE_TEXT[mode][2],
+		})
+		local button = make("TextButton", {
+			AutoButtonColor = false,
+			BackgroundColor3 = C.navy,
+			LayoutOrder = i,
+			Size = UDim2.fromScale(0.32, 1),
+			Text = "",
+			Parent = modeRow,
+		}, { corner(), stroke, title, sub })
+		local function pickMode()
+			if player:GetAttribute("TutorialDone") == false and mode ~= "Easy" then
+				return -- locked until night 2
+			end
+			StationFx.play("clap", 1.1)
+			modeEvent:FireServer(mode)
+		end
+		button.Activated:Connect(pickMode)
+		Ui.bind(
+			button,
+			{ ({ Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven })[i] },
+			{ ({ Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonR1 })[i] },
+			pickMode
+		)
+		modeParts[mode] = { button = button, stroke = stroke, title = title, sub = sub }
+	end
+	local function refreshModes()
+		local locked = player:GetAttribute("TutorialDone") == false
+		local picked = if locked then "Easy" else Night.modeOf(player:GetAttribute("Mode"))
+		for mode, parts in modeParts do
+			local on = mode == picked
+			parts.button.BackgroundColor3 = if on then Color3.new(1, 1, 1) else C.navy
+			parts.stroke.Color = if on then Color3.fromHex("FFE63C") else C.navy
+			parts.stroke.Thickness = if on then 4 else 3
+			parts.title.TextColor3 = if on then C.navy else Color3.new(1, 1, 1)
+			parts.sub.TextColor3 = if on then C.navy else Color3.fromHex("CECBF6")
+			parts.title.Text = if locked and mode ~= "Easy"
+				then `🔒 {string.split(MODE_TEXT[mode][1], " ")[1]}`
+				else MODE_TEXT[mode][1]
+			parts.sub.Text = if locked and mode ~= "Easy" then "From night 2" else MODE_TEXT[mode][2]
+		end
+	end
+	player:GetAttributeChangedSignal("Mode"):Connect(refreshModes)
+	player:GetAttributeChangedSignal("TutorialDone"):Connect(refreshModes)
+	refreshModes()
+
 	local function refreshCards()
 		local picked = if player:GetAttribute("PartyTonight") == true
 			then nil

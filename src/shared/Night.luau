@@ -1,6 +1,7 @@
 --!strict
 -- Night cycle tuning (design doc: core loop, party pressure). Shared so the client can show
 -- the same timings it is judged by.
+local BeatClock = require(script.Parent.BeatClock)
 local Night = {}
 
 Night.duskTime = 20
@@ -23,9 +24,35 @@ Night.stationInfo = table.freeze({
 	Burgers = table.freeze({ difficulty = "Hard", bonus = 0.25, pattern = { 1, 3, 5, 7 } }),
 })
 
-function Night.pattern(station: unknown): { number }
-	local info = Night.stationInfo[station :: any]
-	return if info then info.pattern else Night.stationInfo.Basketball.pattern
+-- Medium and Hard: each station's rhythm changes every 4 bars (a BeatClock phrase list). Same
+-- feel as its Easy pattern; the last note of a bar is still the skill move.
+local PHRASES = table.freeze({
+	Basketball = { { 0, 2, 4, 6 }, { 0, 2, 4, 5 }, { 0, 1, 4, 6 }, { 0, 2, 3, 6 } },
+	Gym = { { 0, 4, 6, 7 }, { 0, 2, 6, 7 }, { 0, 3, 4, 7 }, { 0, 4, 5, 7 } },
+	Burgers = { { 1, 3, 5, 7 }, { 1, 2, 5, 7 }, { 0, 3, 5, 7 }, { 1, 3, 4, 7 } },
+})
+
+-- Difficulty modes, picked at Dusk (a player's first night is always Easy). The Huss
+-- multiplier stacks with the station bonus. Easy: one button, the station's one pattern.
+-- Medium: phrases change; keyboard/controller players hit each note with its own key (2 keys).
+-- Hard: as Medium, with the keys mixed up more, and on phones the button jumps every note.
+Night.modes = table.freeze({ "Easy", "Medium", "Hard" })
+Night.modeInfo = table.freeze({
+	Easy = table.freeze({ multiplier = 1 }),
+	Medium = table.freeze({ multiplier = 1.25 }),
+	Hard = table.freeze({ multiplier = 1.5 }),
+})
+
+function Night.modeOf(mode: unknown): string
+	return if Night.modeInfo[mode :: any] then mode :: string else "Easy"
+end
+
+function Night.pattern(station: unknown, mode: unknown?): BeatClock.Pattern
+	local name = if Night.stationInfo[station :: any] then station :: string else "Basketball"
+	if Night.modeOf(mode) == "Easy" then
+		return Night.stationInfo[name].pattern
+	end
+	return PHRASES[name] :: any
 end
 
 Night.focusStart = 100

@@ -127,13 +127,16 @@ local PAD = { -- label and colour for controller buttons
 	ButtonX = { "X", "3C8CF0" },
 	ButtonY = { "Y", "F0C83C" },
 	ButtonR2 = { "RT", "5A5A64" },
+	ButtonL1 = { "LB", "5A5A64" },
+	ButtonR1 = { "RB", "5A5A64" },
 	DPadLeft = { "◀", "5A5A64" },
 	DPadUp = { "▲", "5A5A64" },
 	DPadRight = { "▶", "5A5A64" },
 }
 local KEY_NAMES =
-	{ Space = "SPACE", Return = "ENTER", One = "1", Two = "2", Three = "3", Four = "4" }
+	{ Space = "SPACE", Return = "ENTER", One = "1", Two = "2", Three = "3", Four = "4", Five = "5", Six = "6", Seven = "7" }
 
+-- "touch", "pad" or "pc": what the player is using right now (last input).
 local function device(): string
 	local last = UserInputService:GetLastInputType()
 	if last == Enum.UserInputType.Touch then
@@ -143,6 +146,8 @@ local function device(): string
 	end
 	return if UserInputService.KeyboardEnabled then "pc" else "touch"
 end
+
+Ui.device = device
 
 local function onScreen(gui: GuiObject): boolean
 	local node: Instance? = gui

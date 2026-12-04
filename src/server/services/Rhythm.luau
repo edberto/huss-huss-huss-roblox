@@ -113,7 +113,7 @@ function Rhythm.start(player: Player, bpm: number, leadIn: number?, startAt: num
 	sessions[player] = {
 		startTime = startTime,
 		bpm = bpm,
-		pattern = Night.pattern(player:GetAttribute("Station")),
+		pattern = Night.pattern(player:GetAttribute("Station"), player:GetAttribute("NightMode")),
 		lastBeat = -1,
 		tapped = {},
 		settled = -1,
@@ -145,7 +145,7 @@ function Rhythm.changeTempo(player: Player, bpm: number)
 			return -- stopped or restarted meanwhile
 		end
 		-- The old segment's note on the bar line is the new segment's note 0: carry its tap.
-		local onBarLine = bars * #session.pattern
+		local onBarLine = bars * BeatClock.notesPerBar(session.pattern)
 		Rhythm.start(player, bpm, nil, switchAt)
 		local fresh = sessions[player]
 		if session.lastBeat >= onBarLine then
