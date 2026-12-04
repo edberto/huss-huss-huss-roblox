@@ -82,8 +82,8 @@ function NightScreens.start()
 	local cards = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.5, 0.47),
-		Size = UDim2.fromScale(0.62, 0.5),
+		Position = UDim2.fromScale(0.5, 0.49),
+		Size = UDim2.fromScale(0.62, 0.46),
 		Parent = dusk,
 	}, {
 		make("Configuration", { Name = "QuestCardAvoid" }), -- QuestClient folds its card off it
@@ -426,17 +426,21 @@ function NightScreens.start()
 	-- night is always Easy, so Medium and Hard show a lock until then.
 	local modeEvent = remotes:WaitForChild("PickMode") :: RemoteEvent
 	local MODE_TEXT = {
-		Easy = { "EASY · x1", "One button, same beat" },
-		Medium = { "MEDIUM · x1.25", "Beat changes · 2 keys on PC" },
-		Hard = { "HARD · x1.5", "Mixed keys · button jumps (phone)" },
+		Easy = { "EASY · x1", "Same beat", "Same beat" },
+		Medium = { "MEDIUM · x1.25", "Beat changes", "Beat changes · F / J" },
+		Hard = { "HARD · x1.5", "Button jumps", "Mixed F / J" },
 	}
+	local function modeSub(mode: string): string
+		return MODE_TEXT[mode][if Ui.device() == "touch" then 2 else 3]
+	end
 	local modeRow = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.5, 0.13),
-		Size = UDim2.fromScale(0.5, 0.075),
+		Position = UDim2.fromScale(0.5, 0.115),
+		Size = UDim2.fromScale(0.4, 0.065),
 		Parent = dusk,
 	}, {
+		make("Configuration", { Name = "QuestCardAvoid" }), -- QuestClient folds its card off it
 		make("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -460,7 +464,7 @@ function NightScreens.start()
 		local sub = label({
 			Position = UDim2.fromScale(0.04, 0.6),
 			Size = UDim2.fromScale(0.92, 0.32),
-			Text = MODE_TEXT[mode][2],
+			Text = modeSub(mode),
 		})
 		local button = make("TextButton", {
 			AutoButtonColor = false,
@@ -501,7 +505,7 @@ function NightScreens.start()
 				else MODE_TEXT[mode][1]
 			parts.sub.Text = if locked and mode ~= "Easy"
 				then "From night 2"
-				else MODE_TEXT[mode][2]
+				else modeSub(mode)
 		end
 	end
 	player:GetAttributeChangedSignal("Mode"):Connect(refreshModes)

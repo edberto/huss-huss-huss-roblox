@@ -19,9 +19,10 @@ Night.bpmSteps = table.freeze({ 100, 108, 116, 124 })
 Night.stations = table.freeze({ "Basketball", "Gym", "Burgers" })
 -- Each station's rhythm (BeatClock.Pattern) and difficulty; harder stations pay more Huss.
 Night.stationInfo = table.freeze({
-	Basketball = table.freeze({ difficulty = "Easy", bonus = 0, pattern = { 0, 2, 4, 6 } }),
-	Gym = table.freeze({ difficulty = "Medium", bonus = 0.1, pattern = { 0, 4, 6, 7 } }),
-	Burgers = table.freeze({ difficulty = "Hard", bonus = 0.25, pattern = { 1, 3, 5, 7 } }),
+	-- `difficulty` names the rhythm (not Easy/Medium/Hard: those are the modes now).
+	Basketball = table.freeze({ difficulty = "On the beat", bonus = 0, pattern = { 0, 2, 4, 6 } }),
+	Gym = table.freeze({ difficulty = "Double reps", bonus = 0.1, pattern = { 0, 4, 6, 7 } }),
+	Burgers = table.freeze({ difficulty = "Off-beat", bonus = 0.25, pattern = { 1, 3, 5, 7 } }),
 })
 
 -- Medium and Hard: each station's rhythm changes every 4 bars (a BeatClock phrase list). Same
