@@ -129,6 +129,9 @@ local function buildToast()
 end
 
 function PartyMusic.showNowPlaying(track: Track)
+	if not hearsParty() then
+		return -- training: nothing on screen but the practice
+	end
 	toastTitle.Text = track.title
 	toastCredit.Text = track.credit
 	if toastTween then

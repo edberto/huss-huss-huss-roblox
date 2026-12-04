@@ -584,7 +584,8 @@ function RhythmClient.start()
 		-- Track and button only while practising (not at Dusk, Dawn or as a partier).
 		track.Visible = current ~= nil
 		focusBar.Visible = current ~= nil
-		tapButton.Visible = current ~= nil
+		-- On keyboard/controller in Medium/Hard the keys are the input: no HUSS button.
+		tapButton.Visible = current ~= nil and not usesKeys()
 		if not current then
 			ghost.Visible = false
 			return
