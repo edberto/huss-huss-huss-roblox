@@ -501,7 +501,10 @@ function RhythmClient.start()
 	UserInputService.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch then
 			touchControls = true
-		elseif input.UserInputType == Enum.UserInputType.Keyboard or string.find(input.UserInputType.Name, "^Gamepad") then
+		elseif
+			input.UserInputType == Enum.UserInputType.Keyboard
+			or string.find(input.UserInputType.Name, "^Gamepad")
+		then
 			touchControls = false
 		end
 	end)
