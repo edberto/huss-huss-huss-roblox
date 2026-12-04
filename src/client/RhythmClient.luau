@@ -495,11 +495,21 @@ function RhythmClient.start()
 	local function nightMode(): string
 		return Night.modeOf(player:GetAttribute("NightMode"))
 	end
+	-- Touch or keys, decided once and then changed only by a real tap or key press: following the
+	-- last input type flipped every frame when a mouse moved over a touch screen (flicker).
+	local touchControls = Ui.device() == "touch"
+	UserInputService.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			touchControls = true
+		elseif input.UserInputType == Enum.UserInputType.Keyboard or string.find(input.UserInputType.Name, "^Gamepad") then
+			touchControls = false
+		end
+	end)
 	local function usesKeys(): boolean
-		return nightMode() ~= "Easy" and Ui.device() ~= "touch"
+		return nightMode() ~= "Easy" and not touchControls
 	end
 	local function jumps(): boolean
-		return nightMode() == "Hard" and Ui.device() == "touch"
+		return nightMode() == "Hard" and touchControls
 	end
 	local function keyName(lane: number): string
 		if Ui.device() == "pad" then
