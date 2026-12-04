@@ -493,7 +493,7 @@ function RhythmClient.start()
 			BackgroundColor3 = NAVY,
 			BackgroundTransparency = 0,
 			FontFace = Ui.display,
-			Position = UDim2.fromScale(0.9, 0.1),
+			Position = UDim2.fromScale(0.1, 0.1), -- top-left: the button sits at the right screen edge
 			Size = UDim2.fromScale(0.42, 0.42),
 			Text = "",
 			TextColor3 = CREAM,
