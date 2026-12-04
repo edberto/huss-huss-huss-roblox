@@ -576,12 +576,11 @@ function RhythmClient.start()
 	refreshSegment()
 	refreshNext()
 
-	-- The audible beat: a thud every beat, a clap on each skill note (up to a frame late).
-	-- On top, a training groove on eighth notes that builds as the tempo steps up:
-	-- step 2 adds hi-hats, step 3 the bassline, step 4 a stab on every bar.
-	-- Bassline: 2 bars of eighths, semitones from C2 (nil = rest).
-	local BASSLINE = { 0, nil, 0, 3, nil, 0, nil, 5, 7, nil, 7, 5, nil, 3, nil, nil }
-	local clickStart, clickBeat, clapNote, eighth = 0, -1, -1, -1
+	-- The audible beat: a kick every beat, a clap on each skill note (up to a frame late), and
+	-- under it the station's music, kept on the beat clock. A tempo step carries the music on
+	-- from the bar line; a new session starts it from the top.
+	local clickStart, clickBeat, clapNote = 0, -1, -1
+	local musicStart, musicBeats, musicBpm = 0, 0, 0
 	RunService.RenderStepped:Connect(function()
 		local current = segmentAt(workspace:GetServerTimeNow())
 		if current then
@@ -591,25 +590,20 @@ function RhythmClient.start()
 			if BeatClock.noteTime(current.startTime, current.bpm, note, current.pattern) > now then
 				note -= 1
 			end
-			local step = math.floor((now - current.startTime) * current.bpm / 30)
 			if current.startTime ~= clickStart then
-				clickStart, clickBeat, clapNote, eighth =
-					current.startTime, math.min(beat, -1), math.min(note, -1), math.min(step, -1)
+				clickStart, clickBeat, clapNote = current.startTime, math.min(beat, -1), math.min(note, -1)
 			end
-			if step > eighth and step >= 0 then
-				eighth = step
-				local layers = table.find(Night.bpmSteps, current.bpm) or 1
-				if layers >= 2 and (step % 2 == 1 or layers >= 4) then
-					StationFx.play("hat", if step % 2 == 1 then 1 else 1.15)
-				end
-				local semitone = BASSLINE[step % #BASSLINE + 1]
-				if layers >= 3 and semitone then
-					StationFx.play("bass", 2 ^ (semitone / 12))
-				end
-				if layers >= 4 and step % 8 == 0 then
-					StationFx.play("stab")
-				end
+			if current.startTime ~= musicStart then
+				musicBeats = if musicBpm > 0
+					then musicBeats + (current.startTime - musicStart) * musicBpm / 60
+					else 0
+				musicStart, musicBpm = current.startTime, current.bpm
 			end
+			StationFx.music(
+				player:GetAttribute("Station") :: string?,
+				musicBeats + (now - current.startTime) * current.bpm / 60,
+				current.bpm
+			)
 			if beat > clickBeat then
 				clickBeat = beat
 				StationFx.play("kick")
@@ -642,6 +636,10 @@ function RhythmClient.start()
 		tapButton.Visible = current ~= nil and not usesKeys()
 		if not current then
 			ghost.Visible = false
+			if musicBpm > 0 then
+				musicBpm = 0
+				StationFx.music(nil, 0, 0)
+			end
 			return
 		end
 		local now = workspace:GetServerTimeNow()

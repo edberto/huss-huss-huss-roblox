@@ -19,9 +19,11 @@ local SOUND_IDS = {
 	huss5 = "rbxassetid://71587162942892",
 	huss6 = "rbxassetid://97272623021431",
 	almost = "rbxassetid://71905871777804", -- our "ahh almost almost"
-	hat = "rbxassetid://83093406318494", -- training groove, synthesized (scripts/beat_samples.py)
-	bass = "rbxassetid://114400841827078",
-	stab = "rbxassetid://103199292468203",
+	-- Training music, one track per station: ElevenLabs Music (paid Starter plan, commercial
+	-- licence), cut to 32-bar loops at 100 BPM that start on the beat (assets/audio/music_*.ogg).
+	music_Basketball = "rbxassetid://83928609767873",
+	music_Gym = "rbxassetid://123830177190736",
+	music_Burgers = "rbxassetid://117870652959833",
 	bounce = "rbxassetid://377958030", -- basketball bounce
 	rim = "rbxassetid://81912260477958", -- brick rim hit
 	clank = "rbxassetid://9116717775", -- Pro Sound Effects: metal knock
@@ -32,10 +34,13 @@ local SOUND_IDS = {
 	tempo = "rbxassetid://9113551773", -- Pro Sound Effects: boom thump; "TEMPO UP!"
 }
 
-local VOLUMES = { kick = 1, hat = 0.5, bass = 0.8, stab = 0.5, clap = 0.9 }
+-- The Burgers track is about 2 dB louder than the other two.
+local VOLUMES =
+	{ kick = 0.6, clap = 0.9, music_Basketball = 0.5, music_Gym = 0.5, music_Burgers = 0.4 }
 -- The training groove; Settings → BEAT scales these (player attribute "Vol_beat", 0-2) and
 -- SOUNDS scales the rest: the voice and effects ("Vol_sfx").
-local BEAT = { kick = true, hat = true, bass = true, stab = true, clap = true }
+local BEAT = { kick = true, clap = true, music_Basketball = true, music_Gym = true, music_Burgers = true }
+local MUSIC_BPM, MUSIC_LOOP = 100, 76.8 -- 32 bars at 100 BPM
 
 local ALMOST_COOLDOWN = 20
 
@@ -73,6 +78,30 @@ function StationFx.play(name: string, pitch: number?)
 	if sound then
 		sound.PlaybackSpeed = pitch or 1
 		SoundService:PlayLocalSound(sound)
+	end
+end
+
+-- Plays `station`'s track `beats` beats in, sped up to `bpm`; nil (or no beat yet) stops it.
+-- Re-seeks only when it drifts off the beat clock, so it plays smoothly in between.
+function StationFx.music(station: string?, beats: number, bpm: number)
+	local want = if station and beats >= 0 then sounds[`music_{station}`] else nil
+	for name, sound in sounds do
+		if sound ~= want and sound.IsPlaying and string.find(name, "^music_") then
+			sound:Stop()
+		end
+	end
+	if not want then
+		return
+	end
+	want.Looped = true
+	want.PlaybackSpeed = bpm / MUSIC_BPM
+	local at = (beats * 60 / MUSIC_BPM) % MUSIC_LOOP
+	local off = math.abs(want.TimePosition - at)
+	if not want.IsPlaying then
+		want.TimePosition = at
+		want:Play()
+	elseif math.min(off, MUSIC_LOOP - off) > 0.12 then
+		want.TimePosition = at
 	end
 end
 
