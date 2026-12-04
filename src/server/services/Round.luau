@@ -91,7 +91,6 @@ local function tempoFor(player: Player, nightBpm: number): number
 end
 Players.PlayerRemoving:Connect(function(player)
 	sessionNights[player] = nil
-	firstNight[player] = nil
 	slowUntil[player] = nil
 end)
 local nightStart = 0
@@ -156,13 +155,15 @@ end
 -- night drags (late, high focus) or the temptations wear them down (low focus). First nights
 -- get their own event names: that is where the onboarding funnel loses people.
 Players.PlayerRemoving:Connect(function(player)
+	local first = firstNight[player] -- cleared here, not in the other handler: order isn't fixed
+	firstNight[player] = nil
 	if
 		ReplicatedStorage:GetAttribute("Phase") ~= "Night"
 		or player:GetAttribute("Team") ~= "Trainer"
 	then
 		return
 	end
-	local prefix = if firstNight[player] then "QuitFirstNight" else "QuitNight"
+	local prefix = if first then "QuitFirstNight" else "QuitNight"
 	Analytics.event(player, prefix .. "Progress", math.floor(progressNow() * 100)) -- % of the night
 	Analytics.event(
 		player,
