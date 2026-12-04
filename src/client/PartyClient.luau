@@ -254,7 +254,10 @@ function PartyClient.start()
 		Parent = gui,
 	}, {
 		corner(10),
-		make("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = C.partyWall, Thickness = 5 }),
+		make(
+			"UIStroke",
+			{ ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = C.partyWall, Thickness = 5 }
+		),
 		label({
 			FontFace = Ui.font,
 			Position = UDim2.fromScale(0.08, 0.1),
@@ -300,7 +303,12 @@ function PartyClient.start()
 		}, {
 			corner(),
 			make("UIStroke", { Color = C.partyWall, Thickness = 4 }),
-			label({ FontFace = Ui.font, Size = UDim2.fromScale(1, 1), Text = "✕", TextColor3 = Color3.new(1, 1, 1) }),
+			label({
+				FontFace = Ui.font,
+				Size = UDim2.fromScale(1, 1),
+				Text = "✕",
+				TextColor3 = Color3.new(1, 1, 1),
+			}),
 			make("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundTransparency = 1,

@@ -458,7 +458,12 @@ function RhythmClient.start()
 			Size = UDim2.fromScale(1, 1),
 			Text = "",
 			TextColor3 = NAVY,
-		}, { make("UIPadding", { PaddingTop = UDim.new(0.22, 0), PaddingBottom = UDim.new(0.18, 0) }) })
+		}, {
+			make(
+				"UIPadding",
+				{ PaddingTop = UDim.new(0.22, 0), PaddingBottom = UDim.new(0.18, 0) }
+			),
+		})
 		local frame = make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundColor3 = CREAM,
@@ -712,7 +717,11 @@ function RhythmClient.start()
 					then ORANGE
 					elseif keys then LANE_COLORS[note.lane]
 					else CREAM
-				c.key.Text = if onButton then "" elseif keys then keyName(note.lane) elseif note.skill then "★" else ""
+				c.key.Text = if onButton
+					then ""
+					elseif keys then keyName(note.lane)
+					elseif note.skill then "★"
+					else ""
 				local t = math.clamp(ahead / approach, 0, 1)
 				c.ringScale.Scale = 1 + 2 * t
 				c.ring.Color = if note.skill then ORANGE else Color3.new(1, 1, 1)
