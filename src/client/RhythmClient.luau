@@ -498,7 +498,13 @@ function RhythmClient.start()
 			Text = "",
 			TextColor3 = CREAM,
 			ZIndex = 2,
-		}, { corner(), make("UIPadding", { PaddingTop = UDim.new(0.15, 0), PaddingBottom = UDim.new(0.12, 0) }) })
+		}, {
+			corner(),
+			make(
+				"UIPadding",
+				{ PaddingTop = UDim.new(0.15, 0), PaddingBottom = UDim.new(0.12, 0) }
+			),
+		})
 		local frame = make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundColor3 = CREAM,
@@ -764,7 +770,11 @@ function RhythmClient.start()
 		local used = 0
 		for _, note in upcoming do
 			local ahead = note.time - now
-			if ahead <= approach and ahead >= -0.12 and used < (if onButton then 1 else #circles) then
+			if
+				ahead <= approach
+				and ahead >= -0.12
+				and used < (if onButton then 1 else #circles)
+			then
 				used += 1
 				local c = circles[used]
 				c.badge.Text = if onButton then `x{queued}` else tostring(used)
