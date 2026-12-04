@@ -306,7 +306,7 @@ function PartyClient.start()
 			label({
 				FontFace = Ui.font,
 				Size = UDim2.fromScale(1, 1),
-				Text = "✕",
+				Text = "X",
 				TextColor3 = Color3.new(1, 1, 1),
 			}),
 			make("Frame", {
