@@ -10,6 +10,11 @@ export type Grade = "Perfect" | "Good" | "Almost" | "Miss"
 -- 0, 1, 2... across bars; the last note of each bar is the skill move. A phrase list (one bar
 -- pattern per entry, all the same length) changes the bar every PHRASE_BARS bars, in order.
 export type Pattern = { any } -- { number } or { { number } }
+
+local BeatClock = {}
+
+BeatClock.everyBeat = table.freeze({ 0, 2, 4, 6 }) :: Pattern
+
 local PHRASE_BARS = 4
 
 -- The bar pattern used in bar `bar`.
@@ -24,10 +29,6 @@ end
 function BeatClock.notesPerBar(pattern: Pattern?): number
 	return #barPattern(pattern or BeatClock.everyBeat, 0)
 end
-
-local BeatClock = {}
-
-BeatClock.everyBeat = table.freeze({ 0, 2, 4, 6 }) :: Pattern
 
 -- Seconds either side of a beat. Tune from phone playtests (design doc: about 120 ms for lag).
 BeatClock.windows = table.freeze({
