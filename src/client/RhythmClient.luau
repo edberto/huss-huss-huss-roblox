@@ -378,7 +378,7 @@ function RhythmClient.start()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.24),
 		Size = UDim2.fromScale(0.5, 0.05),
-		Text = "Each circle is one beat. Hit it when its ring closes, in order.",
+		Text = "Each circle is one tap. Hit them in order (1, 2, 3) as each ring closes.",
 		Visible = false,
 		Parent = gui,
 	}, { make("UIStroke", { Color = BLACK, Thickness = 3 }) })
@@ -456,8 +456,21 @@ function RhythmClient.start()
 	-- Note circles (osu-style): a pool reused every frame.
 	local APPROACH_BEATS = 3 -- the ring starts closing this many beats before the note
 	local CIRCLE = 0.2 -- circle size off the button, fraction of screen height
-	local LANE_SPOTS = { UDim2.fromScale(0.38, 0.5), UDim2.fromScale(0.62, 0.5) } -- Medium keys: F left, J right
-	type Circle = { frame: Frame, ring: UIStroke, ringScale: UIScale, key: TextLabel }
+	-- Keys: every note gets its own spot, F notes on the left, J on the right, stepping down the
+	-- screen through the bar, so two queued notes are two circles (they used to stack in one spot
+	-- and read as one circle with a guide ring).
+	local function laneSpot(lane: number, index: number): UDim2
+		local k = index % 4
+		local x = (if lane == 1 then 0.36 else 0.64) + (if k % 2 == 0 then -0.05 else 0.05)
+		return UDim2.fromScale(x, 0.28 + 0.12 * k)
+	end
+	type Circle = {
+		frame: Frame,
+		ring: UIStroke,
+		ringScale: UIScale,
+		key: TextLabel,
+		badge: TextLabel,
+	}
 	local circles: { Circle } = {}
 	for i = 1, 8 do
 		local ring = make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 4 })
@@ -473,6 +486,19 @@ function RhythmClient.start()
 				{ PaddingTop = UDim.new(0.22, 0), PaddingBottom = UDim.new(0.18, 0) }
 			),
 		})
+		-- Corner badge: the tap order (1 = next) on spread-out circles, or "x2" on the button
+		-- when more taps are queued behind the one showing.
+		local badge = Ui.label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = NAVY,
+			BackgroundTransparency = 0,
+			FontFace = Ui.display,
+			Position = UDim2.fromScale(0.9, 0.1),
+			Size = UDim2.fromScale(0.42, 0.42),
+			Text = "",
+			TextColor3 = CREAM,
+			ZIndex = 2,
+		}, { corner(), make("UIPadding", { PaddingTop = UDim.new(0.15, 0), PaddingBottom = UDim.new(0.12, 0) }) })
 		local frame = make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundColor3 = CREAM,
@@ -482,6 +508,7 @@ function RhythmClient.start()
 			corner(),
 			make("UIStroke", { Color = NAVY, Thickness = 4 }),
 			key,
+			badge,
 			make("Frame", { -- the approach ring
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundTransparency = 1,
@@ -489,7 +516,7 @@ function RhythmClient.start()
 				Size = UDim2.fromScale(1, 1),
 			}, { corner(), ring, ringScale }),
 		})
-		circles[i] = { frame = frame, ring = ring, ringScale = ringScale, key = key }
+		circles[i] = { frame = frame, ring = ring, ringScale = ringScale, key = key, badge = badge }
 	end
 
 	-- Tonight's mode (Round sets it when training starts). Medium/Hard on keyboard or controller:
@@ -677,7 +704,7 @@ function RhythmClient.start()
 			end
 		end
 		-- Notes to draw: this segment's up to a waiting tempo step's bar line, then the step's.
-		local upcoming: { { time: number, skill: boolean, lane: number } } = {}
+		local upcoming: { { time: number, skill: boolean, lane: number, index: number } } = {}
 		local mode = nightMode()
 		local waiting = if nextSegment and nextSegment ~= current then nextSegment else nil
 		local cutoff = if waiting then waiting.startTime else math.huge
@@ -702,6 +729,7 @@ function RhythmClient.start()
 				time = time,
 				skill = BeatClock.isSkillBeat(beat, current.pattern),
 				lane = BeatClock.lane(beat, mode),
+				index = beat,
 			})
 		end
 		if waiting then
@@ -715,29 +743,40 @@ function RhythmClient.start()
 					),
 					skill = BeatClock.isSkillBeat(beat, waiting.pattern),
 					lane = BeatClock.lane(beat, mode),
+					index = beat,
 				})
 			end
 		end
 		-- osu-style: each note is a circle where it is to be hit, with a ring shrinking onto it.
 		-- Hit when the ring closes. Circles on the HUSS button (Easy, Medium on a phone) are just
-		-- the ring: the button is the circle.
+		-- the ring: the button is the circle, so only the next note's ring shows, with "x2" when
+		-- more taps are queued (stacked rings read as one target).
 		local keys, jumping = usesKeys(), jumps()
+		local onButton = not keys and not jumping
 		local approach = interval * APPROACH_BEATS
+		local queued = 0
+		for _, note in upcoming do
+			local ahead = note.time - now
+			if ahead <= approach and ahead >= -0.12 then
+				queued += 1
+			end
+		end
 		local used = 0
 		for _, note in upcoming do
 			local ahead = note.time - now
-			if ahead <= approach and ahead >= -0.12 and used < #circles then
+			if ahead <= approach and ahead >= -0.12 and used < (if onButton then 1 else #circles) then
 				used += 1
 				local c = circles[used]
-				local onButton = not keys and not jumping
+				c.badge.Text = if onButton then `x{queued}` else tostring(used)
+				c.badge.Visible = not onButton or queued > 1
 				if onButton then -- sit exactly on the button
 					c.frame.AnchorPoint = tapButton.AnchorPoint
 					c.frame.Position = tapButton.Position
 					c.frame.Size = tapButton.Size
 				else
 					c.frame.AnchorPoint = Vector2.new(0.5, 0.5)
-					c.frame.Position = if keys and nightMode() ~= "Hard"
-						then LANE_SPOTS[note.lane]
+					c.frame.Position = if keys
+						then laneSpot(note.lane, note.index)
 						else jumpSpot(note.time)
 					c.frame.Size = UDim2.fromScale(CIRCLE, CIRCLE)
 				end
