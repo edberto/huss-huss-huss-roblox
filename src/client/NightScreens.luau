@@ -436,7 +436,7 @@ function NightScreens.start()
 	local modeRow = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.5, 0.115),
+		Position = UDim2.fromScale(0.5, 0.135), -- below the title pill (0.04-0.12)
 		Size = UDim2.fromScale(0.44, 0.07),
 		Parent = dusk,
 	}, {

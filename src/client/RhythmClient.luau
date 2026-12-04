@@ -637,6 +637,9 @@ function RhythmClient.start()
 		tapButton.Visible = current ~= nil and not usesKeys()
 		if not current then
 			ghost.Visible = false
+			for _, c in circles do -- leftover note circles after the night ends
+				c.frame.Visible = false
+			end
 			if musicBpm > 0 then
 				musicBpm = 0
 				StationFx.music(nil, 0, 0)
