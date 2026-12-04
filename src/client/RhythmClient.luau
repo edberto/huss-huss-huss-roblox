@@ -491,7 +491,7 @@ function RhythmClient.start()
 		[Enum.KeyCode.ButtonL1] = 1,
 		[Enum.KeyCode.ButtonR1] = 2,
 	}
-	local LANE_COLORS = { Color3.fromHex("50DCFF"), Color3.fromHex("FF78C8") }
+	local LANE_COLORS = { Color3.fromHex("50DCFF"), Color3.fromHex("FFD246") } -- never pink: pink = fake
 	local function nightMode(): string
 		return Night.modeOf(player:GetAttribute("NightMode"))
 	end
