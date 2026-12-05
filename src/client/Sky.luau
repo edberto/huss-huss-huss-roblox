@@ -129,7 +129,7 @@ function Sky.start()
 	snow.Color = ColorSequence.new(Color3.new(1, 1, 1))
 	snow.LightEmission = 0.4
 	snow.Size = NumberSequence.new(0.35)
-	snow.Lifetime = NumberRange.new(6, 8)
+	snow.Lifetime = NumberRange.new(5, 6)
 	snow.Speed = NumberRange.new(6, 9)
 	snow.SpreadAngle = Vector2.new(15, 15)
 	snow.EmissionDirection = Enum.NormalId.Bottom
@@ -138,7 +138,7 @@ function Sky.start()
 	local function refreshSnow()
 		local on = ReplicatedStorage:GetAttribute("Snow") == true
 		snow.Enabled = on
-		snow.Rate = if ReplicatedStorage:GetAttribute("Christmas") == true then 260 else 90
+		snow.Rate = if ReplicatedStorage:GetAttribute("Christmas") == true then 120 else 45 -- light: low-end phones
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("Snow"):Connect(refreshSnow)
 	ReplicatedStorage:GetAttributeChangedSignal("Christmas"):Connect(refreshSnow)

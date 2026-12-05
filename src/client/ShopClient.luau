@@ -1161,8 +1161,12 @@ function ShopClient.start()
 		end
 		preview(run)
 	end
-	calTap.Activated:Connect(function()
-		table.insert(calTaps, os.clock())
+	-- On press, like the HUSS button (RhythmClient), so the measured offset matches play.
+	calTap.InputBegan:Connect(function(input)
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 then
+			table.insert(calTaps, os.clock())
+		end
 	end)
 	calRetry.Activated:Connect(function()
 		task.spawn(runCalibration)
