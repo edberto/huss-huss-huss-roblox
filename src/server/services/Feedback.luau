@@ -17,7 +17,7 @@ Feedback.keep = 30 * 24 * 3600 -- seconds an unread message waits in the queue
 
 local queue = MemoryStoreService:GetQueue("Feedback")
 local lastSent: { [Player]: number } = {}
-local DEVICES = { touch = "Phone", keyboard = "PC", pad = "Console" }
+local DEVICES = { touch = "Phone", pc = "PC", pad = "Console" } -- Ui.device()
 
 local remote = Instance.new("RemoteFunction")
 remote.Name = "SendFeedback" -- client -> server: category, text, device; returns nil or a reason
