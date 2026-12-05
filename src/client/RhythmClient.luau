@@ -879,12 +879,20 @@ function RhythmClient.start()
 		end
 		tapEvent:FireServer(workspace:GetServerTimeNow())
 	end
-	tapButton.Activated:Connect(tap)
+	-- A tap counts when the finger lands, not when it lifts (Activated fires on release: late on
+	-- the beat, and it lost taps on phones).
+	local function onPress(input: InputObject)
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 then
+			tap()
+		end
+	end
+	tapButton.InputBegan:Connect(onPress)
 	-- Medium/Hard on a phone: tapping a circle (its hit area is a bit bigger than the circle) is
 	-- the tap. Buttons, so the touch isn't taken by the thumbstick or camera first (a screen
 	-- touch handler missed taps on real phones).
 	for _, c in circles do
-		c.hit.Activated:Connect(tap)
+		c.hit.InputBegan:Connect(onPress)
 	end
 	-- A wrong key spends the note: no second try with the right one.
 	local spent: { [string]: boolean } = {}
