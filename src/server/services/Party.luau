@@ -4,11 +4,13 @@
 -- Party points go to the player's "PartyPoints" attribute and count at Dawn.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Night = require(ReplicatedStorage.Shared.Night)
 local Data = require(script.Parent.Data)
 local Focus = require(script.Parent.Focus)
 local QuestService = require(script.Parent.QuestService)
+local Rhythm = require(script.Parent.Rhythm)
 
 local Party = {}
 
@@ -23,6 +25,8 @@ effectEvent.Parent = remotes
 local cooldowns: { [Player]: { [string]: number } } = {}
 local shields: { [Player]: number } = {}
 local lastTempter: { [Player]: Player } = {}
+local tagReady: { [Player]: number } = {} -- partier: when they can tag again
+local tagImmune: { [Player]: number } = {} -- trainer: when they can be tagged again
 
 local function root(player: Player): BasePart?
 	local character = player.Character
@@ -164,7 +168,79 @@ abilityEvent.OnServerEvent:Connect(function(partier: Player, ability: unknown, t
 	addPoints(partier, spec.points)
 end)
 
+-- Tag (Night.tag): a partier who runs into a trainer drains their focus. A trainer on a hot
+-- streak wears a shield (a ForceField everyone sees) that blocks it. Checked 5 times a second.
+local function setShield(trainer: Player, on: boolean)
+	local character = trainer.Character
+	local field = character and character:FindFirstChild("HussShield")
+	if on and character and not field then
+		local new = Instance.new("ForceField")
+		new.Name = "HussShield"
+		new.Parent = character
+	elseif not on and field then
+		field:Destroy()
+	end
+end
+
+local function tagCheck()
+	local night = ReplicatedStorage:GetAttribute("Phase") == "Night"
+	local now = os.clock()
+	local trainers = {}
+	for _, player in Players:GetPlayers() do
+		local trainer = night and Focus.isTrainer(player)
+		setShield(player, trainer and Rhythm.combo(player) >= Night.tag.shieldCombo)
+		if trainer then
+			table.insert(trainers, player)
+		end
+	end
+	if not night then
+		return
+	end
+	for _, partier in Players:GetPlayers() do
+		local from = root(partier)
+		if
+			from
+			and partier:GetAttribute("Team") == "Partier"
+			and now >= (tagReady[partier] or 0)
+		then
+			for _, trainer in trainers do
+				local to = root(trainer)
+				if
+					to
+					and now >= (tagImmune[trainer] or 0)
+					and (from.Position - to.Position).Magnitude <= Night.tag.range
+				then
+					tagReady[partier] = now + Night.tag.cooldown
+					tagImmune[trainer] = now + Night.tag.immune
+					if Rhythm.combo(trainer) >= Night.tag.shieldCombo then
+						effectEvent:FireClient(trainer, "TagBlocked", 1)
+						effectEvent:FireClient(partier, "TagBlocked", 1)
+					else
+						Focus.drain(trainer, Night.tag.drain)
+						lastTempter[trainer] = partier
+						addPoints(partier, Night.tag.points)
+						effectEvent:FireClient(trainer, "Tagged", 1)
+						effectEvent:FireClient(partier, "TagHit", 1)
+					end
+					break
+				end
+			end
+		end
+	end
+end
+
+local sinceCheck = 0
+RunService.Heartbeat:Connect(function(dt)
+	sinceCheck += dt
+	if sinceCheck >= 0.2 then
+		sinceCheck = 0
+		tagCheck()
+	end
+end)
+
 Players.PlayerRemoving:Connect(function(player)
+	tagReady[player] = nil
+	tagImmune[player] = nil
 	cooldowns[player] = nil
 	shields[player] = nil
 	lastTempter[player] = nil

@@ -161,6 +161,12 @@ function Rhythm.isActive(player: Player): boolean
 	return sessions[player] ~= nil
 end
 
+-- The player's current streak (0 when not practising).
+function Rhythm.combo(player: Player): number
+	local session = sessions[player]
+	return if session then session.score.combo else 0
+end
+
 function Rhythm.stop(player: Player): Score.State?
 	local session = sessions[player]
 	sessions[player] = nil

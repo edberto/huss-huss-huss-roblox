@@ -5,7 +5,7 @@ local BeatClock = require(script.Parent.BeatClock)
 local Night = {}
 
 Night.duskTime = 20
-Night.nightTime = 120 -- 2 min (was 2.5: new players averaged 2 min a session); a cycle is ~2.6 min
+Night.nightTime = 90 -- 1.5 min (was 2, before that 2.5): the top huss games run 1-2 min rounds
 Night.dawnTime = 15 -- short: most players left after one night while waiting for the next
 
 -- The night clock runs from 9:00 PM to 6:00 AM over the Party Night phase.
@@ -86,8 +86,31 @@ Night.abilities = table.freeze({
 Night.abilityRange = 14
 Night.shieldTime = 3 -- a trainer can't be hit by another ability this soon after one
 Night.partierSpeed = 24
+-- Tag: a partier who runs into a trainer drains their focus (the Huss Valley chase every top
+-- huss game shares). A trainer on a hot streak (combo >= shieldCombo) is shielded and shows it.
+Night.tag = table.freeze({
+	range = 6, -- studs between the two
+	drain = 8, -- focus
+	points = 5, -- party points for the tagger
+	cooldown = 4, -- seconds before the same partier can tag again
+	immune = 2, -- seconds a tagged (or blocked) trainer can't be tagged again
+	shieldCombo = 8,
+})
 Night.giveInBonus = 50 -- party points for the partier who last tempted a trainer who gives in
 Night.lockedInCount = 3 -- the last trainers standing glow for everyone
+
+-- Christmas Eve party (December 2026): snow on the street, and every christmasEvery-th night of a
+-- server is a Christmas night: last until Dawn on one for the Santa Hat.
+Night.christmasEnds = 1798761600 -- 1 Jan 2027 00:00 UTC
+Night.christmasEvery = 4
+
+-- Station hats: reach this level at a station to unlock its hat (shows on your character).
+Night.hatLevel = 20
+Night.stationHats = table.freeze({
+	Basketball = "hat_headband",
+	Gym = "hat_sweatband",
+	Burgers = "hat_chef",
+})
 
 -- A player's first night (tutorial not done) is forgiving: analytics showed almost every new
 -- player gave in by midnight and most quit before Dawn. Temptations come this much less often
@@ -95,11 +118,11 @@ Night.lockedInCount = 3 -- the last trainers standing glow for everyone
 Night.firstNightGap = 2
 Night.firstNightDrain = 0.5
 Night.firstNightGrace = 20 -- seconds at the start of a first night with no focus loss at all
-Night.firstDawnBonus = 150
+Night.firstDawnBonus = 150 -- Huss for lasting the whole of your first night
 -- New players quit 30-70 s into their first night with plenty of focus left: give them a win
 -- before that, once per account.
 Night.firstWorkoutTime = 45 -- seconds of first-night practice
-Night.firstWorkoutBonus = 50 -- Huss for lasting the whole of your first night
+Night.firstWorkoutBonus = 50
 Night.firstNightBpm = 84 -- tempo during the first-night grace, slower than the night's 100+
 
 -- Seconds between temptations for one player: 14 at the start of the night, 6 at the end.

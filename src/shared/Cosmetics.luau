@@ -2,7 +2,7 @@
 -- Cosmetics catalog and the pure buy/equip rules (design doc: what HP buys, cosmetic only).
 -- Trails and titles show to everyone; ball skins show on your own ball. The equipped dance is
 -- what the DANCE button plays (everyone sees it). Perks unlock a feature for good.
-export type Slot = "trail" | "title" | "ball" | "dance" | "perk"
+export type Slot = "trail" | "title" | "ball" | "dance" | "hat" | "perk"
 export type Item = {
 	slot: Slot,
 	name: string,
@@ -87,6 +87,11 @@ Cosmetics.items = table.freeze({
 		colors = { "FAC775" },
 		anim = "3338097973",
 	},
+	-- Hats are earned, not sold: Night.stationHats (station level) and the Christmas night.
+	hat_santa = { slot = "hat", name = "Santa Hat", colors = { "E0282E", "F5F5F5" } },
+	hat_headband = { slot = "hat", name = "Hooper Headband", colors = { "FF6B1A", "F5F5F5" } },
+	hat_sweatband = { slot = "hat", name = "Gym Sweatband", colors = { "2E7CF6", "F5F5F5" } },
+	hat_chef = { slot = "hat", name = "Chef Hat", colors = { "F5F5F5", "F5F5F5" } },
 	-- Same as the Party Animal game pass: skip practice and party any night, for good.
 	perk_party_animal = {
 		slot = "perk",
@@ -96,7 +101,7 @@ Cosmetics.items = table.freeze({
 	},
 } :: { [string]: Item })
 
-Cosmetics.slots = table.freeze({ "trail", "title", "ball", "dance" } :: { Slot }) -- equippable
+Cosmetics.slots = table.freeze({ "trail", "title", "ball", "dance", "hat" } :: { Slot }) -- equippable
 
 -- Buys `id` into the wallet (mutates it). Returns nil on success or the reason it failed.
 function Cosmetics.buy(wallet: Wallet, id: string): string?

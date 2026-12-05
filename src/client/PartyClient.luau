@@ -225,8 +225,8 @@ function PartyClient.start()
 		end
 		-- The marker can be behind the camera, so the hint names the way too.
 		hint.Text = if target
-			then "Tap an ability to tempt them!"
-			elseif far then `Nearest trainer: {nameOf(far)} · follow the gold tag`
+			then "Run into them to TAG, or tap an ability!"
+			elseif far then `Nearest trainer: {nameOf(far)} · run in and tag them`
 			else "Everyone gave in · party till dawn!"
 		for _, spec in BUTTONS do
 			local left = math.ceil((readyAt[spec.ability] or 0) - os.clock())
@@ -351,9 +351,50 @@ function PartyClient.start()
 		make("UIPadding", { PaddingTop = UDim.new(0.15, 0), PaddingBottom = UDim.new(0.15, 0) }),
 	})
 
+	-- Tag feedback (server Party: Night.tag), for both sides of a tag.
+	local tagWord = Ui.shout({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.2),
+		Size = UDim2.fromScale(0.5, 0.08),
+		Text = "",
+		Thickness = 4,
+		Visible = false,
+		ZIndex = 20,
+		Parent = gui,
+	})
+	local tagShown, toldShield = 0, false
+	local function tagFlash(text: string, color: Color3)
+		tagShown += 1
+		local shown = tagShown
+		tagWord.Text = text
+		tagWord.TextColor3 = color
+		tagWord.Visible = true
+		task.delay(1.6, function()
+			if tagShown == shown then
+				tagWord.Visible = false
+			end
+		end)
+	end
+
 	local speakerUntil = 0
 	effectEvent.OnClientEvent:Connect(function(ability: string, duration: number)
-		if ability == "Invite" then
+		if ability == "Tagged" then
+			-- The first tag also says how to stop the next one.
+			tagFlash(
+				if toldShield
+					then `TAGGED! -{Night.tag.drain} FOCUS`
+					else `TAGGED! Hit {Night.tag.shieldCombo} in a row for a shield`,
+				C.pink
+			)
+			toldShield = true
+			StationFx.play("thud")
+		elseif ability == "TagHit" then
+			tagFlash(`TAGGED! +{Night.tag.points}`, C.gold)
+			StationFx.play("clap")
+		elseif ability == "TagBlocked" then
+			tagFlash("BLOCKED! STREAK SHIELD", Color3.fromHex("50DCFF"))
+			StationFx.play("clank")
+		elseif ability == "Invite" then
 			flyer.Visible = true
 			task.delay(duration, function()
 				flyer.Visible = false
