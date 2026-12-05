@@ -208,6 +208,8 @@ local function tagCheck()
 				if
 					to
 					and now >= (tagImmune[trainer] or 0)
+					-- first-night players can't be tagged: that night is where new players stay or go
+					and trainer:GetAttribute("TutorialDone") == true
 					and (from.Position - to.Position).Magnitude <= Night.tag.range
 				then
 					tagReady[partier] = now + Night.tag.cooldown

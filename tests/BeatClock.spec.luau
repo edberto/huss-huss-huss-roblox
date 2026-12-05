@@ -16,6 +16,22 @@ describe("BeatClock", function()
 		expect(offset).toBeCloseTo(-0.04)
 	end)
 
+	it("gives a tap to the earlier open note while it's within reach", function()
+		-- Notes on eighths 6 and 7 (a double): 7 is 0.25 s after 6 at 120 BPM.
+		local pattern = { 0, 6, 7 }
+		local six = BeatClock.noteTime(10, 120, 1, pattern)
+		-- 0.15 s after note 1 is nearer note 2, but note 1 is still open: it's note 1, late.
+		local beat, offset = BeatClock.pick(10, 120, six + 0.15, pattern, 1)
+		expect(beat).toBe(1)
+		expect(offset).toBeCloseTo(0.15)
+		-- Note 1 already taken: the tap goes to the nearest, note 2.
+		beat = BeatClock.pick(10, 120, six + 0.15, pattern, 2)
+		expect(beat).toBe(2)
+		-- Too far past the open note: the nearest note.
+		beat = BeatClock.pick(10, 120, six + 0.24, pattern, 1)
+		expect(beat).toBe(2)
+	end)
+
 	it("grades by distance from the beat, early or late", function()
 		expect(BeatClock.grade(0.05)).toBe("Perfect")
 		expect(BeatClock.grade(-0.1)).toBe("Good")

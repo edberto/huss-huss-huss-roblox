@@ -5,6 +5,16 @@ local Progress = require(ReplicatedStorage.Shared.Progress)
 local describe, expect, it = JestGlobals.describe, JestGlobals.expect, JestGlobals.it
 
 describe("Progress", function()
+	it("resets an old release-timed calibration once", function()
+		local old = { tapOffset = 0.12, calibrationVersion = 0 }
+		Progress.migrate(old)
+		expect(old.tapOffset).toBe(0)
+		expect(old.calibrationVersion).toBe(1)
+		local fresh = { tapOffset = 0.05, calibrationVersion = 1 } -- calibrated on press
+		Progress.migrate(fresh)
+		expect(fresh.tapOffset).toBe(0.05)
+	end)
+
 	it("levels up as XP passes each step", function()
 		expect(Progress.level(0)).toBe(1)
 		expect(Progress.level(49)).toBe(1)

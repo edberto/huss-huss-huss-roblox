@@ -78,4 +78,13 @@ function Progress.nightReward(
 	return hp
 end
 
+-- One-off save fixes, run on every load. Version 1: taps now count when the finger lands, so
+-- timing offsets calibrated on release (too late) are reset.
+function Progress.migrate(data: { tapOffset: number, calibrationVersion: number? })
+	if (data.calibrationVersion or 0) < 1 then
+		data.tapOffset = 0
+		data.calibrationVersion = 1
+	end
+end
+
 return Progress

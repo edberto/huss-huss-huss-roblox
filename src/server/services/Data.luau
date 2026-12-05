@@ -32,6 +32,7 @@ export type Data = {
 	firstWorkout: boolean, -- got the one-time first-workout bonus (Round)
 	codes: { [string]: boolean }, -- redeem codes already used
 	tapOffset: number, -- timing calibration in seconds (positive = audio heard late)
+	calibrationVersion: number, -- Progress.migrate
 	boostNights: number, -- nights of x2 Huss left from Huss Boost purchases
 	stats: Stats.Stats, -- lifetime stats for the leaderboards
 	volume: { music: number, beat: number, sfx: number }, -- Settings sliders, 0-2 (1 = default)
@@ -59,6 +60,7 @@ local TEMPLATE: Data = {
 	firstWorkout = false,
 	codes = {},
 	tapOffset = 0,
+	calibrationVersion = 0,
 	boostNights = 0,
 	stats = Stats.new(),
 	volume = { music = 1, beat = 1, sfx = 1 },
@@ -289,6 +291,7 @@ local function onPlayerAdded(player: Player)
 	end
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
+	Progress.migrate(profile.Data)
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
 		player:Kick("Your save was opened on another server. Please rejoin.")

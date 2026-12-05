@@ -199,7 +199,13 @@ tapEvent.OnServerEvent:Connect(function(player: Player, tapTime: unknown)
 	if judged < BeatClock.noteTime(session.startTime, session.bpm, 0, session.pattern) - 0.3 then
 		return
 	end
-	local beat, offset = BeatClock.nearest(session.startTime, session.bpm, judged, session.pattern)
+	local beat, offset = BeatClock.pick(
+		session.startTime,
+		session.bpm,
+		judged,
+		session.pattern,
+		math.max(session.lastBeat, session.settled) + 1
+	)
 	-- One judged tap per beat: extra taps are ignored, which also caps tap spam at the BPM.
 	-- Beats the sweep already settled as skipped can't be tapped any more.
 	if beat <= session.lastBeat or beat <= session.settled then

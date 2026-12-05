@@ -64,6 +64,26 @@ function BeatClock.nearest(
 	return best, bestOffset
 end
 
+-- Which note a tap is for. The nearest one, except that an earlier note still open (`firstOpen`:
+-- the first note not yet tapped or settled) wins while the tap is within its Almost window: an
+-- early tap on a close double used to count for the second note and leave the first missed.
+function BeatClock.pick(
+	startTime: number,
+	bpm: number,
+	t: number,
+	pattern: Pattern?,
+	firstOpen: number
+): (number, number)
+	local beat, offset = BeatClock.nearest(startTime, bpm, t, pattern)
+	if beat > firstOpen then
+		local earlier = t - BeatClock.noteTime(startTime, bpm, firstOpen, pattern)
+		if math.abs(earlier) <= BeatClock.windows.Almost then
+			return firstOpen, earlier
+		end
+	end
+	return beat, offset
+end
+
 function BeatClock.grade(offset: number): Grade
 	local distance = math.abs(offset)
 	if distance <= BeatClock.windows.Perfect then
