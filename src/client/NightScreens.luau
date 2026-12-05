@@ -701,7 +701,12 @@ function NightScreens.start()
 			ReplicatedStorage:GetAttribute("Phase") == "Dusk"
 			and ReplicatedStorage:GetAttribute("Christmas") == true
 		then
-			task.delay(1, popBanner, "CHRISTMAS EVE PARTY!", "LAST UNTIL DAWN TONIGHT FOR A SANTA HAT")
+			task.delay(
+				1,
+				popBanner,
+				"CHRISTMAS EVE PARTY!",
+				"LAST UNTIL DAWN TONIGHT FOR A SANTA HAT"
+			)
 		end
 	end)
 	-- An earned cosmetic (station hat, Santa Hat): Round sets "Unlocked" to its name.

@@ -207,7 +207,8 @@ local FLOWER_COLORS = {
 -- December: a big decorated pine on the cul-de-sac island, at the end of the street from the
 -- party, lit for everyone.
 local function christmasTree(x: number, z: number)
-	local lights = { Color3.fromRGB(255, 60, 60), Color3.fromRGB(255, 220, 60), Color3.fromRGB(80, 220, 255) }
+	local lights =
+		{ Color3.fromRGB(255, 60, 60), Color3.fromRGB(255, 220, 60), Color3.fromRGB(80, 220, 255) }
 	part({
 		Name = "Trunk",
 		Size = Vector3.new(2, 4, 2),
@@ -229,7 +230,11 @@ local function christmasTree(x: number, z: number)
 				Name = "Bulb",
 				Shape = Enum.PartType.Ball,
 				Size = Vector3.one * 0.9,
-				Position = Vector3.new(x + math.cos(a) * width * 0.55, y - 1.2, z + math.sin(a) * width * 0.55),
+				Position = Vector3.new(
+					x + math.cos(a) * width * 0.55,
+					y - 1.2,
+					z + math.sin(a) * width * 0.55
+				),
 				Color = lights[(i + k) % #lights + 1],
 				Material = Enum.Material.Neon,
 				CanCollide = false,

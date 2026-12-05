@@ -97,7 +97,14 @@ local function applyHat(player: Player)
 	local cyl, ball = Enum.PartType.Cylinder, Enum.PartType.Ball
 	local main, trim = item.colors[1], item.colors[2] or item.colors[1]
 	if id == "hat_santa" then
-		hatPart(hat, head, Vector3.new(0.28, w * 1.08, w * 1.08), CFrame.new(0, top, 0) * UP, trim, cyl)
+		hatPart(
+			hat,
+			head,
+			Vector3.new(0.28, w * 1.08, w * 1.08),
+			CFrame.new(0, top, 0) * UP,
+			trim,
+			cyl
+		)
 		for i, scale in { 0.9, 0.7, 0.5 } do
 			local y = top + 0.2 + (i - 0.5) * 0.3 * h
 			hatPart(
@@ -111,11 +118,32 @@ local function applyHat(player: Player)
 		end
 		hatPart(hat, head, Vector3.one * 0.38 * w, CFrame.new(0, top + 0.2 + h, 0.42), trim, ball)
 	elseif id == "hat_chef" then
-		hatPart(hat, head, Vector3.new(0.55 * h, w * 0.95, w * 0.95), CFrame.new(0, top + 0.25 * h, 0) * UP, main, cyl)
+		hatPart(
+			hat,
+			head,
+			Vector3.new(0.55 * h, w * 0.95, w * 0.95),
+			CFrame.new(0, top + 0.25 * h, 0) * UP,
+			main,
+			cyl
+		)
 		hatPart(hat, head, Vector3.one * 1.05 * w, CFrame.new(0, top + 0.75 * h, 0), main, ball)
 	else -- headband / sweatband: a band round the forehead with a stripe
-		hatPart(hat, head, Vector3.new(0.22 * h, w * 1.06, w * 1.06), CFrame.new(0, 0.22 * h, 0) * UP, main, cyl)
-		hatPart(hat, head, Vector3.new(0.07 * h, w * 1.08, w * 1.08), CFrame.new(0, 0.22 * h, 0) * UP, trim, cyl)
+		hatPart(
+			hat,
+			head,
+			Vector3.new(0.22 * h, w * 1.06, w * 1.06),
+			CFrame.new(0, 0.22 * h, 0) * UP,
+			main,
+			cyl
+		)
+		hatPart(
+			hat,
+			head,
+			Vector3.new(0.07 * h, w * 1.08, w * 1.08),
+			CFrame.new(0, 0.22 * h, 0) * UP,
+			trim,
+			cyl
+		)
 	end
 	hat.Parent = player.Character
 end

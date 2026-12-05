@@ -403,11 +403,11 @@ function Round.run()
 		end
 	end)
 
-	local nights = 0
+	local nightCount = 0
 	while true do
-		nights += 1
+		nightCount += 1
 		-- Christmas Eve party (Night.christmasEvery): the server's first night, then every Nth.
-		christmas = os.time() < Night.christmasEnds and nights % Night.christmasEvery == 1
+		christmas = os.time() < Night.christmasEnds and nightCount % Night.christmasEvery == 1
 		ReplicatedStorage:SetAttribute("Christmas", christmas)
 		ReplicatedStorage:SetAttribute("Snow", os.time() < Night.christmasEnds)
 		setPhase("Dusk", Night.duskTime)
