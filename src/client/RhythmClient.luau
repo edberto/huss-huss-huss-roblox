@@ -507,6 +507,7 @@ function RhythmClient.start()
 		ringScale: UIScale,
 		key: TextLabel,
 		badge: TextLabel,
+		hit: TextButton,
 	}
 	local circles: { Circle } = {}
 	for i = 1, 8 do
@@ -542,6 +543,16 @@ function RhythmClient.start()
 				{ PaddingTop = UDim.new(0.15, 0), PaddingBottom = UDim.new(0.12, 0) }
 			),
 		})
+		local hit = make("TextButton", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			AutoButtonColor = false,
+			BackgroundTransparency = 1,
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1.5, 1.5),
+			Text = "",
+			Visible = false,
+			ZIndex = 5,
+		})
 		local frame = make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundColor3 = CREAM,
@@ -552,6 +563,7 @@ function RhythmClient.start()
 			make("UIStroke", { Color = NAVY, Thickness = 4 }),
 			key,
 			badge,
+			hit,
 			make("Frame", { -- the approach ring
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundTransparency = 1,
@@ -559,7 +571,8 @@ function RhythmClient.start()
 				Size = UDim2.fromScale(1, 1),
 			}, { corner(), ring, ringScale }),
 		})
-		circles[i] = { frame = frame, ring = ring, ringScale = ringScale, key = key, badge = badge }
+		circles[i] =
+			{ frame = frame, ring = ring, ringScale = ringScale, key = key, badge = badge, hit = hit }
 	end
 
 	-- Tonight's mode (Round sets it when training starts). Medium/Hard on keyboard or controller:
@@ -815,6 +828,7 @@ function RhythmClient.start()
 				local c = circles[used]
 				c.badge.Text = if onButton then `x{queued}` else tostring(used)
 				c.badge.Visible = not onButton or queued > 1
+				c.hit.Visible = touching -- on the button (Easy) the HUSS button takes the tap
 				if onButton then -- sit exactly on the button
 					c.frame.AnchorPoint = tapButton.AnchorPoint
 					c.frame.Position = tapButton.Position
@@ -860,29 +874,12 @@ function RhythmClient.start()
 		tapEvent:FireServer(workspace:GetServerTimeNow())
 	end
 	tapButton.Activated:Connect(tap)
-	-- Medium/Hard on a phone: a touch on the next note's circle (or close to it) is the tap;
-	-- touches elsewhere are ignored, so dragging the camera never costs a note.
-	UserInputService.InputBegan:Connect(function(input, gameProcessed)
-		if
-			gameProcessed
-			or input.UserInputType ~= Enum.UserInputType.Touch
-			or not tapsCircles()
-			or not track.Visible
-		then
-			return
-		end
-		local next = circles[1].frame
-		if not next.Visible then
-			return
-		end
-		local centre = next.AbsolutePosition + next.AbsoluteSize / 2
-		-- Touch positions skip the top bar inset; this gui (IgnoreGuiInset) doesn't.
-		local at = Vector2.new(input.Position.X, input.Position.Y)
-			+ game:GetService("GuiService"):GetGuiInset()
-		if (at - centre).Magnitude <= next.AbsoluteSize.X * 0.75 then
-			tap()
-		end
-	end)
+	-- Medium/Hard on a phone: tapping a circle (its hit area is a bit bigger than the circle) is
+	-- the tap. Buttons, so the touch isn't taken by the thumbstick or camera first (a screen
+	-- touch handler missed taps on real phones).
+	for _, c in circles do
+		c.hit.Activated:Connect(tap)
+	end
 	-- A wrong key spends the note: no second try with the right one.
 	local spent: { [string]: boolean } = {}
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
