@@ -11,6 +11,7 @@ local SocialService = game:GetService("SocialService")
 local StarterGui = game:GetService("StarterGui")
 
 local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
+local Night = require(ReplicatedStorage.Shared.Night)
 local Products = require(ReplicatedStorage.Shared.Products)
 local BeatClock = require(ReplicatedStorage.Shared.BeatClock)
 local Rewards = require(ReplicatedStorage.Shared.Rewards)
@@ -37,6 +38,7 @@ local TABS = {
 	{ slot = "title", name = "Titles" },
 	{ slot = "ball", name = "Ball" },
 	{ slot = "dance", name = "Dances" },
+	{ slot = "hat", name = "Hats" },
 	{ slot = "perk", name = "Perks" },
 	{ slot = "robux", name = "Robux" },
 }
@@ -312,10 +314,26 @@ function ShopClient.start()
 	local tabButtons: { [string]: TextButton } = {}
 
 	local renderShop: () -> ()
+	-- Hats are earned: the card says how (Night.stationHats, the Christmas night).
+	local function hatHow(id: string): string
+		if id == "hat_santa" then
+			return "Last a Christmas night"
+		end
+		for station, hat in Night.stationHats do
+			if hat == id then
+				return `{station} level {Night.hatLevel}`
+			end
+		end
+		return ""
+	end
+
 	local function act(id: string, item: Cosmetics.Item)
 		local mine = owned()
 		local reason
-		if not mine[id] then
+		if not mine[id] and item.slot == "hat" then
+			shopNote.Text = `Earn it: {hatHow(id)}`
+			return
+		elseif not mine[id] then
 			reason = buyRemote:InvokeServer(id)
 			if not reason then
 				reason = equipRemote:InvokeServer(item.slot, id)
@@ -415,7 +433,7 @@ function ShopClient.start()
 		local mine = owned()
 		local ids = {}
 		for id, item in Cosmetics.items do
-			if item.slot == currentTab and (item.price or mine[id]) then
+			if item.slot == currentTab and (item.price or mine[id] or item.slot == "hat") then
 				table.insert(ids, id)
 			end
 		end
@@ -428,15 +446,22 @@ function ShopClient.start()
 			local status = if equipped
 				then "Equipped"
 				elseif mine[id] then "Owned"
+				elseif item.slot == "hat" then hatHow(id)
 				elseif item.price == 0 then "Free"
 				else `{item.price} Huss`
-			local _, action = shopCard(
+			local frame, action = shopCard(
 				order,
 				thumb(id),
 				item.name,
 				string.upper(status),
 				if equipped then GREEN elseif mine[id] then Color3.fromHex("50AAFF") else C.orange
 			)
+			-- No drawn thumbnail yet (hats): a swatch of the item's colours.
+			local icon = frame:FindFirstChildOfClass("ImageLabel")
+			if icon and icon.Image == "" and item.colors then
+				icon.BackgroundColor3 = Color3.fromHex(item.colors[1])
+				icon.BackgroundTransparency = 0
+			end
 			action.Activated:Connect(function()
 				act(id, item)
 			end)
@@ -445,7 +470,7 @@ function ShopClient.start()
 
 	for _, tab in TABS do
 		local tabButton = button(tabRow, string.upper(tab.name), IDLE)
-		tabButton.Size = UDim2.fromScale(0.155, 1)
+		tabButton.Size = UDim2.fromScale(0.13, 1) -- 7 tabs
 		tabButton.Activated:Connect(function()
 			currentTab = tab.slot
 			shopNote.Text = ""
@@ -1393,6 +1418,7 @@ function ShopClient.start()
 			"Equipped_title",
 			"Equipped_ball",
 			"Equipped_dance",
+			"Equipped_hat",
 			"PartyAnimal",
 			"VIP",
 			"DailyLastDay",

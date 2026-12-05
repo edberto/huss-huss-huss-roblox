@@ -695,6 +695,23 @@ function NightScreens.start()
 		end)
 	end
 
+	-- Christmas night (Round, every Night.christmasEvery-th night in December): said at Dusk.
+	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
+		if
+			ReplicatedStorage:GetAttribute("Phase") == "Dusk"
+			and ReplicatedStorage:GetAttribute("Christmas") == true
+		then
+			task.delay(1, popBanner, "CHRISTMAS EVE PARTY!", "LAST UNTIL DAWN TONIGHT FOR A SANTA HAT")
+		end
+	end)
+	-- An earned cosmetic (station hat, Santa Hat): Round sets "Unlocked" to its name.
+	player:GetAttributeChangedSignal("Unlocked"):Connect(function()
+		local name = player:GetAttribute("Unlocked")
+		if typeof(name) == "string" then
+			task.delay(3, popBanner, "UNLOCKED!", `{string.upper(name)} · SHOP > HATS`)
+		end
+	end)
+
 	-- First night, 45 s in (Round grants the bonus once per account): a win before the point
 	-- where new players used to leave, and the goal for the rest of the night.
 	player:GetAttributeChangedSignal("FirstWorkout"):Connect(function()

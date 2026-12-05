@@ -8,6 +8,9 @@
 -- Yard props don't collide: NPC partiers walk straight at trainers and must never get stuck.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Night = require(ReplicatedStorage.Shared.Night)
 
 local Looks = require(script.Parent.Looks)
 
@@ -201,6 +204,56 @@ local FLOWER_COLORS = {
 	Color3.fromRGB(255, 255, 240),
 	Color3.fromRGB(255, 150, 60),
 }
+-- December: a big decorated pine on the cul-de-sac island, at the end of the street from the
+-- party, lit for everyone.
+local function christmasTree(x: number, z: number)
+	local lights = { Color3.fromRGB(255, 60, 60), Color3.fromRGB(255, 220, 60), Color3.fromRGB(80, 220, 255) }
+	part({
+		Name = "Trunk",
+		Size = Vector3.new(2, 4, 2),
+		Position = Vector3.new(x, 2, z),
+		Color = Color3.fromRGB(80, 55, 45),
+	})
+	for i, width in { 12, 10, 8, 6, 4 } do
+		local y = 3 + i * 3
+		part({
+			Name = "Needles",
+			Size = Vector3.new(width, 3.4, width),
+			CFrame = CFrame.new(x, y, z) * CFrame.Angles(0, i * 0.45, 0),
+			Color = Color3.fromRGB(30, 90, 60),
+			CanCollide = false,
+		})
+		for k = 1, 6 do
+			local a = k / 6 * math.pi * 2 + i
+			local bulb = part({
+				Name = "Bulb",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * 0.9,
+				Position = Vector3.new(x + math.cos(a) * width * 0.55, y - 1.2, z + math.sin(a) * width * 0.55),
+				Color = lights[(i + k) % #lights + 1],
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+			})
+			if k == 1 then
+				local glow = Instance.new("PointLight")
+				glow.Color, glow.Range, glow.Brightness = bulb.Color, 10, 1.2
+				glow.Parent = bulb
+			end
+		end
+	end
+	local star = part({
+		Name = "Star",
+		Size = Vector3.new(2.2, 2.2, 0.6),
+		CFrame = CFrame.new(x, 21.5, z) * CFrame.Angles(0, 0, math.rad(45)),
+		Color = Color3.fromRGB(255, 220, 60),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+	})
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = star.Color, 24, 2
+	light.Parent = star
+end
+
 local function flowers(center: Vector3, radius: number, count: number)
 	local color = pick(FLOWER_COLORS)
 	for _ = 1, count do
@@ -782,7 +835,11 @@ function Decor.buildNeighbourhood()
 		Color = GRASS,
 		Material = Enum.Material.Grass,
 	})
-	tree(STREET_EAST + 14, -6)
+	if os.time() < Night.christmasEnds then
+		christmasTree(STREET_EAST + 14, -6)
+	else
+		tree(STREET_EAST + 14, -6)
+	end
 
 	-- Yards, side fences between houses (behind the front yards) and a back fence per row.
 	local homes = workspace:WaitForChild("Homes")

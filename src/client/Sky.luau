@@ -115,6 +115,40 @@ function Sky.start()
 		Lighting.ClockTime = (Lighting.ClockTime + ahead * math.min(1, dt * 1.5)) % 24
 		paint(Lighting.ClockTime)
 	end)
+
+	-- December: snow falling around the camera (ReplicatedStorage "Snow"), heavier on a
+	-- Christmas night ("Christmas").
+	local snowBox = Instance.new("Part")
+	snowBox.Name = "SnowBox"
+	snowBox.Anchored, snowBox.CanCollide, snowBox.CanQuery, snowBox.CanTouch =
+		true, false, false, false
+	snowBox.Transparency = 1
+	snowBox.Size = Vector3.new(120, 1, 120)
+	local snow = Instance.new("ParticleEmitter")
+	snow.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	snow.Color = ColorSequence.new(Color3.new(1, 1, 1))
+	snow.LightEmission = 0.4
+	snow.Size = NumberSequence.new(0.35)
+	snow.Lifetime = NumberRange.new(6, 8)
+	snow.Speed = NumberRange.new(6, 9)
+	snow.SpreadAngle = Vector2.new(15, 15)
+	snow.EmissionDirection = Enum.NormalId.Bottom
+	snow.Parent = snowBox
+	snowBox.Parent = workspace
+	local function refreshSnow()
+		local on = ReplicatedStorage:GetAttribute("Snow") == true
+		snow.Enabled = on
+		snow.Rate = if ReplicatedStorage:GetAttribute("Christmas") == true then 260 else 90
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("Snow"):Connect(refreshSnow)
+	ReplicatedStorage:GetAttributeChangedSignal("Christmas"):Connect(refreshSnow)
+	refreshSnow()
+	RunService.RenderStepped:Connect(function()
+		local camera = workspace.CurrentCamera
+		if camera and snow.Enabled then
+			snowBox.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 40, 0))
+		end
+	end)
 end
 
 return Sky

@@ -86,6 +86,7 @@ local sessionNights: { [Player]: number } = {}
 local firstNight: { [Player]: boolean } = {} -- training their first night ever (tutorial)
 local slowUntil: { [Player]: number? } = {} -- os.clock() until which a first-timer gets the slow beat
 local workoutAt: { [Player]: number } = {} -- first night: when the first-workout bonus is due
+local christmas = false -- tonight is a Christmas night (set at Dusk)
 
 local function tempoFor(player: Player, nightBpm: number): number
 	local until_ = slowUntil[player]
@@ -137,6 +138,23 @@ local function record(player: Player, lasted: string?, progress: number)
 	-- The give-in screen shows these straight away; the full ranking comes at Dawn.
 	player:SetAttribute("NightPoints", results[player].points)
 	player:SetAttribute("LastedUntil", lasted)
+end
+
+-- Gives an earned cosmetic once and wears it if no hat is on; the client shows "Unlocked".
+local function grantItem(player: Player, id: string, name: string)
+	local refused = Data.update(player, function(data)
+		if data.owned[id] then
+			return "AlreadyOwned"
+		end
+		data.owned[id] = true
+		if data.equipped.hat == nil then
+			data.equipped.hat = id
+		end
+		return nil
+	end)
+	if not refused then
+		player:SetAttribute("Unlocked", name)
+	end
 end
 
 -- A first-night trainer still practising after Night.firstWorkoutTime: a one-time bonus and a
@@ -385,7 +403,13 @@ function Round.run()
 		end
 	end)
 
+	local nights = 0
 	while true do
+		nights += 1
+		-- Christmas Eve party (Night.christmasEvery): the server's first night, then every Nth.
+		christmas = os.time() < Night.christmasEnds and nights % Night.christmasEvery == 1
+		ReplicatedStorage:SetAttribute("Christmas", christmas)
+		ReplicatedStorage:SetAttribute("Snow", os.time() < Night.christmasEnds)
 		setPhase("Dusk", Night.duskTime)
 		ReplicatedStorage:SetAttribute("NightClock", nil)
 		Npcs.clear()
@@ -460,6 +484,13 @@ function Round.run()
 				result.levelBefore, result.levelAfter, result.earned, result.boosted =
 					Data.creditNight(player, hp, result.station, result.points)
 				QuestService.night(player, result)
+				local hat = Night.stationHats[result.station]
+				if hat and (result.levelAfter or 0) >= Night.hatLevel then
+					task.spawn(grantItem, player, hat, `{result.station} hat`)
+				end
+				if christmas and result.lasted == nil then
+					task.spawn(grantItem, player, "hat_santa", "Santa Hat")
+				end
 			end
 		end
 		resultsEvent:FireAllClients(ranking)

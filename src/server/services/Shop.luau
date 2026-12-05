@@ -53,6 +53,73 @@ local function applyTrail(player: Player)
 	trail.Parent = root
 end
 
+-- Hats: a few blocky parts welded to the head, sized from it (works for R6 and R15 heads).
+local UP = CFrame.Angles(0, 0, math.rad(90)) -- a Cylinder's axis is X: this stands it up
+local function hatPart(
+	hat: Model,
+	head: BasePart,
+	size: Vector3,
+	offset: CFrame,
+	color: string,
+	shape: Enum.PartType
+)
+	local p = Instance.new("Part")
+	p.Shape = shape
+	p.Size = size
+	p.Color = Color3.fromHex(color)
+	p.Material = Enum.Material.SmoothPlastic
+	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+	p.CFrame = head.CFrame * offset
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = head, p
+	weld.Parent = p
+	p.Parent = hat
+end
+
+local function applyHat(player: Player)
+	local head = player.Character and player.Character:FindFirstChild("Head") :: BasePart?
+	if not head then
+		return
+	end
+	local old = (player.Character :: Model):FindFirstChild("HussHat")
+	if old then
+		old:Destroy()
+	end
+	local id = player:GetAttribute("Equipped_hat")
+	local item = Cosmetics.items[id :: string]
+	if not item or not item.colors then
+		return
+	end
+	local hat = Instance.new("Model")
+	hat.Name = "HussHat"
+	local w, h = math.max(head.Size.X, head.Size.Z), head.Size.Y
+	local top = h / 2
+	local cyl, ball = Enum.PartType.Cylinder, Enum.PartType.Ball
+	local main, trim = item.colors[1], item.colors[2] or item.colors[1]
+	if id == "hat_santa" then
+		hatPart(hat, head, Vector3.new(0.28, w * 1.08, w * 1.08), CFrame.new(0, top, 0) * UP, trim, cyl)
+		for i, scale in { 0.9, 0.7, 0.5 } do
+			local y = top + 0.2 + (i - 0.5) * 0.3 * h
+			hatPart(
+				hat,
+				head,
+				Vector3.new(0.32 * h, w * scale, w * scale),
+				CFrame.new(0, y, 0.08 * i) * UP,
+				main,
+				cyl
+			)
+		end
+		hatPart(hat, head, Vector3.one * 0.38 * w, CFrame.new(0, top + 0.2 + h, 0.42), trim, ball)
+	elseif id == "hat_chef" then
+		hatPart(hat, head, Vector3.new(0.55 * h, w * 0.95, w * 0.95), CFrame.new(0, top + 0.25 * h, 0) * UP, main, cyl)
+		hatPart(hat, head, Vector3.one * 1.05 * w, CFrame.new(0, top + 0.75 * h, 0), main, ball)
+	else -- headband / sweatband: a band round the forehead with a stripe
+		hatPart(hat, head, Vector3.new(0.22 * h, w * 1.06, w * 1.06), CFrame.new(0, 0.22 * h, 0) * UP, main, cyl)
+		hatPart(hat, head, Vector3.new(0.07 * h, w * 1.08, w * 1.08), CFrame.new(0, 0.22 * h, 0) * UP, trim, cyl)
+	end
+	hat.Parent = player.Character
+end
+
 local function applyTag(player: Player)
 	local head = player.Character and player.Character:FindFirstChild("Head")
 	if not head then
@@ -142,6 +209,10 @@ Players.PlayerAdded:Connect(function(player)
 		character:WaitForChild("HumanoidRootPart")
 		applyTrail(player)
 		applyTag(player)
+		applyHat(player)
+	end)
+	player:GetAttributeChangedSignal("Equipped_hat"):Connect(function()
+		applyHat(player)
 	end)
 	player:GetAttributeChangedSignal("Equipped_trail"):Connect(function()
 		applyTrail(player)
