@@ -231,9 +231,9 @@ local function christmasTree(x: number, z: number)
 				Shape = Enum.PartType.Ball,
 				Size = Vector3.one * 0.9,
 				Position = Vector3.new(
-					x + math.cos(a) * width * 0.55,
-					y - 1.2,
-					z + math.sin(a) * width * 0.55
+					x + math.cos(a) * width * 0.74,
+					y - 1.5,
+					z + math.sin(a) * width * 0.74
 				),
 				Color = lights[(i + k) % #lights + 1],
 				Material = Enum.Material.Neon,
@@ -248,8 +248,8 @@ local function christmasTree(x: number, z: number)
 	end
 	local star = part({
 		Name = "Star",
-		Size = Vector3.new(2.2, 2.2, 0.6),
-		CFrame = CFrame.new(x, 21.5, z) * CFrame.Angles(0, 0, math.rad(45)),
+		Size = Vector3.new(3.4, 3.4, 0.8),
+		CFrame = CFrame.new(x, 22, z) * CFrame.Angles(0, 0, math.rad(45)),
 		Color = Color3.fromRGB(255, 220, 60),
 		Material = Enum.Material.Neon,
 		CanCollide = false,
