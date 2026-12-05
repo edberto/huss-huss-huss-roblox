@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 require(script.services.Rhythm) -- creates the RhythmRemotes folder the other services use
 require(script.services.Stations)
+require(script.services.Feedback)
 require(script.services.Shop)
 require(script.services.RewardService)
 require(script.services.Store)

@@ -30,6 +30,7 @@ local codeRemote = remotes:WaitForChild("RedeemCode") :: RemoteFunction
 local offsetRemote = remotes:WaitForChild("SetTapOffset") :: RemoteFunction
 local calmRemote = remotes:WaitForChild("SetCalmFlashing") :: RemoteFunction
 local volumeRemote = remotes:WaitForChild("SetVolume") :: RemoteFunction
+local feedbackRemote = remotes:WaitForChild("SendFeedback") :: RemoteFunction
 
 local C = Ui.colors
 local make, corner, label = Ui.make, Ui.corner, Ui.label
@@ -747,6 +748,101 @@ function ShopClient.start()
 		ZIndex = 21,
 		Parent = settingsBody,
 	})
+	-- Feedback: an idea, bug or anything else, straight to the developer (server Feedback ->
+	-- Discord). Category chips, a text box (300 characters), SEND.
+	local feedbackBody = make("Frame", {
+		BackgroundTransparency = 1,
+		Position = UDim2.fromScale(0, 0.16),
+		Size = UDim2.fromScale(1, 0.84),
+		Visible = false,
+		ZIndex = 21,
+		Parent = settingsBody,
+	})
+	local feedbackCategory = "Idea"
+	local feedbackChips: { [string]: TextButton } = {}
+	for i, name in { "Idea", "Bug", "Other" } do
+		local chip = button(feedbackBody, string.upper(name), IDLE)
+		chip.Position = UDim2.fromScale((i - 1) * 0.25, 0)
+		chip.Size = UDim2.fromScale(0.22, 0.12)
+		chip.Activated:Connect(function()
+			feedbackCategory = name
+			for key, other in feedbackChips do
+				other.BackgroundColor3 = if key == name then Color3.fromHex("FFBE28") else IDLE
+			end
+		end)
+		feedbackChips[name] = chip
+	end
+	feedbackChips.Idea.BackgroundColor3 = Color3.fromHex("FFBE28")
+	local feedbackBox = make("TextBox", {
+		BackgroundColor3 = WHITE,
+		ClearTextOnFocus = false,
+		FontFace = Ui.font,
+		MultiLine = true,
+		PlaceholderText = "Tell us what to add, fix or change…",
+		Position = UDim2.fromScale(0, 0.17),
+		Size = UDim2.fromScale(1, 0.46),
+		Text = "",
+		TextColor3 = BLACK,
+		TextSize = 18,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		ZIndex = 22,
+		Parent = feedbackBody,
+	}, { corner(10), make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8) }) })
+	local feedbackCount = label({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0.64),
+		Size = UDim2.fromScale(0.3, 0.07),
+		Text = "0 / 300",
+		TextColor3 = Color3.fromHex("C8B4E6"),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 22,
+		Parent = feedbackBody,
+	})
+	feedbackBox:GetPropertyChangedSignal("Text"):Connect(function()
+		if utf8.len(feedbackBox.Text) and utf8.len(feedbackBox.Text) > 300 then
+			feedbackBox.Text = string.sub(feedbackBox.Text, 1, utf8.offset(feedbackBox.Text, 301) - 1)
+		end
+		feedbackCount.Text = `{utf8.len(feedbackBox.Text) or 0} / 300`
+	end)
+	local feedbackSend = button(feedbackBody, "SEND", Color3.fromHex("1D9E75"))
+	feedbackSend.AnchorPoint = Vector2.new(0.5, 0)
+	feedbackSend.Position = UDim2.fromScale(0.5, 0.72)
+	feedbackSend.Size = UDim2.fromScale(0.4, 0.13)
+	local feedbackNote = label({
+		Position = UDim2.fromScale(0, 0.88),
+		Size = UDim2.fromScale(1, 0.08),
+		Text = "Goes to the developer only · 1 message every 2 min",
+		TextColor3 = Color3.fromHex("C8B4E6"),
+		ZIndex = 22,
+		Parent = feedbackBody,
+	})
+	local FEEDBACK_REASONS = {
+		TooShort = "Write a bit more first",
+		TooLong = "Keep it under 300 characters",
+		TooSoon = "Thanks! Wait 2 minutes before the next one",
+		TryLater = "Couldn't send right now. Try again in a bit",
+		Invalid = "Couldn't send that",
+	}
+	local sending = false
+	feedbackSend.Activated:Connect(function()
+		if sending then
+			return
+		end
+		sending = true
+		feedbackNote.Text = "Sending…"
+		local ok, reason =
+			pcall(feedbackRemote.InvokeServer, feedbackRemote, feedbackCategory, feedbackBox.Text, Ui.device())
+		sending = false
+		if ok and reason == nil then
+			feedbackBox.Text = ""
+			feedbackNote.Text = "Sent! Thank you 💛"
+		else
+			feedbackNote.Text = FEEDBACK_REASONS[if ok then reason else "TryLater"] or "Couldn't send that"
+		end
+	end)
+
 	-- Visual: Reduce flashing (calmer dance floor, no fireworks, no beat flare). Saved.
 	label({
 		Size = UDim2.fromScale(0.7, 0.1),
@@ -1182,6 +1278,7 @@ function ShopClient.start()
 		soundBody.Visible = tab == "sound"
 		timingBody.Visible = tab == "timing"
 		visualBody.Visible = tab == "visual"
+		feedbackBody.Visible = tab == "feedback"
 		for key, tabButton in settingsTabs do
 			tabButton.BackgroundColor3 = if key == tab then Color3.fromHex("FFBE28") else IDLE
 		end
@@ -1193,7 +1290,9 @@ function ShopClient.start()
 			refreshVolumes()
 		end
 	end
-	for _, tab in { { "sound", "SOUND" }, { "timing", "TIMING" }, { "visual", "VISUAL" } } do
+	for _, tab in
+		{ { "sound", "SOUND" }, { "timing", "TIMING" }, { "visual", "VISUAL" }, { "feedback", "FEEDBACK" } }
+	do
 		local tabButton = button(settingsTabRow, tab[2], IDLE)
 		tabButton.Size = UDim2.fromScale(0.22, 1)
 		tabButton.Activated:Connect(function()
