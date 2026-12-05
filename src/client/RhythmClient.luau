@@ -490,25 +490,10 @@ function RhythmClient.start()
 		TweenService:Create(hitStroke, fade, { Transparency = 1 }):Play()
 	end
 
-	-- The HUSS button's usual place (it moves on Hard on a phone) and the ghost of its next spot.
-	local HOME =
-		{ anchor = tapButton.AnchorPoint, position = tapButton.Position, size = tapButton.Size }
-	local ghost = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(0.24, 0.24),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Visible = false,
-		Parent = gui,
-	}, {
-		corner(),
-		make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 4, Transparency = 0.55 }),
-	})
-
 	-- Note circles (osu-style): a pool reused every frame.
 	local APPROACH_BEATS = 3 -- the ring starts closing this many beats before the note
 	local CIRCLE = 0.2 -- circle size off the button, fraction of screen height
-	-- Keys: every note gets its own spot, F notes on the left, J on the right, stepping down the
+	-- Keys and phone Medium/Hard: every note gets its own spot, F notes on the left, J on the right, stepping down the
 	-- screen through the bar, so two queued notes are two circles (they used to stack in one spot
 	-- and read as one circle with a guide ring).
 	local function laneSpot(lane: number, index: number): UDim2
@@ -578,7 +563,7 @@ function RhythmClient.start()
 	end
 
 	-- Tonight's mode (Round sets it when training starts). Medium/Hard on keyboard or controller:
-	-- each note needs its own key, F/J or LB/RB. Hard on a phone: the button jumps every note.
+	-- each note needs its own key, F/J or LB/RB. Phones in Medium/Hard: tap the circles themselves.
 	local LANE_KEYS = {
 		[Enum.KeyCode.F] = 1,
 		[Enum.KeyCode.J] = 2,
@@ -605,8 +590,9 @@ function RhythmClient.start()
 	local function usesKeys(): boolean
 		return nightMode() ~= "Easy" and not touchControls
 	end
-	local function jumps(): boolean
-		return nightMode() == "Hard" and touchControls
+	-- Medium/Hard on a phone: tap each circle where it appears (osu on mobile); no HUSS button.
+	local function tapsCircles(): boolean
+		return nightMode() ~= "Easy" and touchControls
 	end
 	local function keyName(lane: number): string
 		if Ui.device() == "pad" then
@@ -614,13 +600,6 @@ function RhythmClient.start()
 		end
 		return if lane == 1 then "F" else "J"
 	end
-	-- Where the jumping button sits for the note due at `time`: random but the same every frame,
-	-- clear of the beat track (bottom left), the top bar and the side menu.
-	local function jumpSpot(time: number): UDim2
-		local rng = Random.new(math.floor(time * 1000))
-		return UDim2.fromScale(rng:NextNumber(0.5, 0.76), rng:NextNumber(0.34, 0.58)) -- a tight box
-	end
-
 	type Segment = { startTime: number, bpm: number, pattern: BeatClock.Pattern }
 	local function readSegment(startKey: string, bpmKey: string): Segment?
 		local startTime, bpm = player:GetAttribute(startKey), player:GetAttribute(bpmKey)
@@ -734,9 +713,8 @@ function RhythmClient.start()
 		track.Visible = current ~= nil
 		focusBar.Visible = current ~= nil
 		-- On keyboard/controller in Medium/Hard the keys are the input: no HUSS button.
-		tapButton.Visible = current ~= nil and not usesKeys()
+		tapButton.Visible = current ~= nil and not usesKeys() and not tapsCircles()
 		if not current then
-			ghost.Visible = false
 			for _, c in circles do -- leftover note circles after the night ends
 				c.frame.Visible = false
 			end
@@ -809,8 +787,8 @@ function RhythmClient.start()
 		-- Hit when the ring closes. Circles on the HUSS button (Easy, Medium on a phone) are just
 		-- the ring: the button is the circle, so only the next note's ring shows, with "x2" when
 		-- more taps are queued (stacked rings read as one target).
-		local keys, jumping = usesKeys(), jumps()
-		local onButton = not keys and not jumping
+		local keys, touching = usesKeys(), tapsCircles()
+		local onButton = not keys and not touching
 		-- The button keeps 2 beats of warning (as the first night had when most players got their
 		-- first combo); keys and the jumping button get 3, they have to find the spot.
 		local approach = interval * (if onButton then 2 else APPROACH_BEATS)
@@ -843,9 +821,7 @@ function RhythmClient.start()
 					c.frame.Size = tapButton.Size
 				else
 					c.frame.AnchorPoint = Vector2.new(0.5, 0.5)
-					c.frame.Position = if keys
-						then laneSpot(note.lane, note.index)
-						else jumpSpot(note.time)
+					c.frame.Position = laneSpot(note.lane, note.index)
 					c.frame.Size = UDim2.fromScale(CIRCLE, CIRCLE)
 				end
 				c.frame.SizeConstraint = Enum.SizeConstraint.RelativeYY
@@ -870,31 +846,6 @@ function RhythmClient.start()
 		for i = used + 1, #circles do
 			circles[i].frame.Visible = false
 		end
-		-- Hard on a phone: the button sits where the next note is to be hit; a ghost ring shows
-		-- the spot after that.
-		if jumps() then
-			local target, after = nil, nil
-			for i, note in upcoming do
-				if note.time >= now - 0.15 then
-					target, after = note, upcoming[i + 1]
-					break
-				end
-			end
-			tapButton.AnchorPoint = Vector2.new(0.5, 0.5)
-			tapButton.Size = UDim2.fromScale(0.24, 0.24)
-			if target then
-				tapButton.Position = jumpSpot(target.time)
-			end
-			ghost.Visible = after ~= nil
-			if after then
-				ghost.Position = jumpSpot(after.time)
-			end
-		else
-			tapButton.AnchorPoint = HOME.anchor
-			tapButton.Position = HOME.position
-			tapButton.Size = HOME.size
-			ghost.Visible = false
-		end
 	end)
 
 	-- Medium/Hard on keyboard or controller: the HUSS button and Space don't count, the note's key does.
@@ -909,6 +860,27 @@ function RhythmClient.start()
 		tapEvent:FireServer(workspace:GetServerTimeNow())
 	end
 	tapButton.Activated:Connect(tap)
+	-- Medium/Hard on a phone: a touch on the next note's circle (or close to it) is the tap;
+	-- touches elsewhere are ignored, so dragging the camera never costs a note.
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if
+			gameProcessed
+			or input.UserInputType ~= Enum.UserInputType.Touch
+			or not tapsCircles()
+			or not track.Visible
+		then
+			return
+		end
+		local next = circles[1].frame
+		if not next.Visible then
+			return
+		end
+		local centre = next.AbsolutePosition + next.AbsoluteSize / 2
+		local at = Vector2.new(input.Position.X, input.Position.Y)
+		if (at - centre).Magnitude <= next.AbsoluteSize.X * 0.75 then
+			tap()
+		end
+	end)
 	-- A wrong key spends the note: no second try with the right one.
 	local spent: { [string]: boolean } = {}
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)

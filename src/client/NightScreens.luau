@@ -427,8 +427,8 @@ function NightScreens.start()
 	local modeEvent = remotes:WaitForChild("PickMode") :: RemoteEvent
 	local MODE_TEXT = {
 		Easy = { "EASY · x1", "Same beat", "Same beat" },
-		Medium = { "MEDIUM · x1.5", "Beat changes", "Beat changes · F / J" },
-		Hard = { "HARD · x2", "Button jumps", "Mixed F / J" },
+		Medium = { "MEDIUM · x1.5", "Tap the circles", "Beat changes · F / J" },
+		Hard = { "HARD · x2", "Circles mix up", "Mixed F / J" },
 	}
 	local function modeSub(mode: string): string
 		return MODE_TEXT[mode][if Ui.device() == "touch" then 2 else 3]

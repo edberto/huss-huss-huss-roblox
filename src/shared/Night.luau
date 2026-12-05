@@ -38,7 +38,8 @@ local PHRASES = table.freeze({
 -- multiplier stacks with the station bonus. Medium/Hard have 3 notes a bar to Easy's 4, so
 -- their multipliers are set so a night still pays more than Easy (3 x 1.5 > 4, 3 x 2 >> 4). Easy: one button, the station's one pattern.
 -- Medium: phrases change; keyboard/controller players hit each note with its own key (2 keys).
--- Hard: as Medium, with the keys mixed up more, and on phones the button jumps every note.
+-- Hard: as Medium, with the keys mixed up more. On phones Medium/Hard tap each circle where it
+-- appears (left/right like the keys) instead of the HUSS button.
 Night.modes = table.freeze({ "Easy", "Medium", "Hard" })
 Night.modeInfo = table.freeze({
 	Easy = table.freeze({ multiplier = 1 }),
