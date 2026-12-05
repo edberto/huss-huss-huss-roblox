@@ -499,7 +499,7 @@ function RhythmClient.start()
 	local function laneSpot(lane: number, index: number): UDim2
 		local k = index % 3 -- Medium/Hard bars have 3 notes
 		local x = (if lane == 1 then 0.36 else 0.64) + (if k == 1 then 0.05 else -0.05)
-		return UDim2.fromScale(x, 0.3 + 0.14 * k)
+		return UDim2.fromScale(x, 0.34 + 0.13 * k) -- clear of the Dawn countdown above
 	end
 	type Circle = {
 		frame: Frame,
@@ -876,7 +876,9 @@ function RhythmClient.start()
 			return
 		end
 		local centre = next.AbsolutePosition + next.AbsoluteSize / 2
+		-- Touch positions skip the top bar inset; this gui (IgnoreGuiInset) doesn't.
 		local at = Vector2.new(input.Position.X, input.Position.Y)
+			+ game:GetService("GuiService"):GetGuiInset()
 		if (at - centre).Magnitude <= next.AbsoluteSize.X * 0.75 then
 			tap()
 		end
