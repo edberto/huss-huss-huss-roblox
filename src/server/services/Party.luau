@@ -127,7 +127,7 @@ function Party.apply(
 				and Focus.isTrainer(trainer)
 				and sourceInRange(source, trainer)
 			do
-				local drained = Focus.drain(trainer, (spec.drainPerSecond or 0) * 0.5)
+				local drained = Focus.drain(trainer, (spec.drainPerSecond or 0) * 0.5, "DANCE-OFF")
 				if onDrain then
 					onDrain(drained)
 				end
@@ -216,7 +216,7 @@ local function tagCheck()
 						effectEvent:FireClient(trainer, "TagBlocked", 1)
 						effectEvent:FireClient(partier, "TagBlocked", 1)
 					else
-						Focus.drain(trainer, Night.tag.drain)
+						Focus.drain(trainer, Night.tag.drain, "TAGGED")
 						lastTempter[trainer] = partier
 						addPoints(partier, Night.tag.points)
 						effectEvent:FireClient(trainer, "Tagged", 1)

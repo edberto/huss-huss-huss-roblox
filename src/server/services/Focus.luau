@@ -35,7 +35,10 @@ local answerEvent = Instance.new("RemoteEvent")
 answerEvent.Name = "TemptationAnswer" -- client -> server: id
 answerEvent.Parent = remotes
 
-local function setFocus(player: Player, state: State, value: number)
+-- `reason` (losses only) is shown by the focus bar, so a drop is never a mystery:
+-- player attribute "FocusHit" = "<reason>|<amount>|<id>".
+local hitId = 0
+local function setFocus(player: Player, state: State, value: number, reason: string?)
 	if state.focus <= 0 then
 		return
 	end
@@ -45,8 +48,13 @@ local function setFocus(player: Player, state: State, value: number)
 	if state.easy and value < state.focus then
 		value = state.focus - (state.focus - value) * Night.firstNightDrain
 	end
+	local lost = state.focus - math.max(0, value)
 	state.focus = math.max(0, value)
 	player:SetAttribute("Focus", state.focus)
+	if reason and lost > 0 then
+		hitId += 1
+		player:SetAttribute("FocusHit", `{reason}|{lost}|{hitId}`)
+	end
 	if state.focus == 0 then
 		states[player] = nil
 		Focus.onBroken(player)
@@ -54,13 +62,13 @@ local function setFocus(player: Player, state: State, value: number)
 end
 
 -- Drain focus from outside (partier abilities). Returns how much was actually taken.
-function Focus.drain(player: Player, amount: number): number
+function Focus.drain(player: Player, amount: number, reason: string): number
 	local state = states[player]
 	if not state then
 		return 0
 	end
 	local before = state.focus
-	setFocus(player, state, state.focus - amount)
+	setFocus(player, state, state.focus - amount, reason)
 	return before - math.max(0, before - amount)
 end
 
@@ -100,7 +108,7 @@ function Focus.onGrade(player: Player, grade: string)
 	local state = states[player]
 	if state and grade == "Miss" then
 		local bass = os.clock() < state.bassUntil
-		setFocus(player, state, state.focus - Night.missDrain * (if bass then 2 else 1))
+		setFocus(player, state, state.focus - Night.missDrain * (if bass then 2 else 1), "OFF BEAT")
 	end
 end
 
@@ -108,7 +116,12 @@ function Focus.onSkip(player: Player)
 	local state = states[player]
 	if state then
 		local bass = os.clock() < state.bassUntil
-		setFocus(player, state, state.focus - Night.skipDrain * (if bass then 2 else 1))
+		setFocus(
+			player,
+			state,
+			state.focus - Night.skipDrain * (if bass then 2 else 1),
+			"MISSED A NOTE"
+		)
 	end
 end
 
@@ -138,7 +151,7 @@ function Focus.tick(now: number, progress: number)
 			local pending = current and current.pending[id]
 			if current and pending then
 				current.pending[id] = nil
-				setFocus(player, current, current.focus - spec.drain)
+				setFocus(player, current, current.focus - spec.drain, `IGNORED {string.upper(kind)}`)
 			end
 		end)
 	end

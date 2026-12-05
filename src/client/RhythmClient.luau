@@ -307,6 +307,37 @@ function RhythmClient.start()
 	-- Phones: the pill and the track shrink with the rest of the HUD (track width stays 62%).
 	local trackScale = make("UIScale", { Parent = track })
 	focusBar.Parent = track -- scales with it on phones
+	-- Why focus just dropped (server Focus: "FocusHit"), above the bar: a missed note, an ignored
+	-- pop-up, a dance-off or a tag. Repeats of the same reason add up while it's showing.
+	local lossLabel = Ui.shout({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 6, 0, -6),
+		Size = UDim2.new(1, 0, 0, 26),
+		Text = "",
+		TextColor3 = PINK,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Thickness = 2,
+		Visible = false,
+		Parent = focusBar,
+	})
+	local lossReason, lossTotal, lossShown = "", 0, 0
+	player:GetAttributeChangedSignal("FocusHit"):Connect(function()
+		local reason, amount = string.match(tostring(player:GetAttribute("FocusHit")), "^(.-)|([%d%.]+)|")
+		if not reason then
+			return
+		end
+		lossTotal = (if lossLabel.Visible and reason == lossReason then lossTotal else 0) + tonumber(amount)
+		lossReason = reason
+		lossLabel.Text = string.format("-%s FOCUS · %s", string.format("%g", math.floor(lossTotal * 10 + 0.5) / 10), reason)
+		lossLabel.Visible = true
+		lossShown += 1
+		local shown = lossShown
+		task.delay(1.5, function()
+			if lossShown == shown then
+				lossLabel.Visible = false
+			end
+		end)
+	end)
 	Ui.onResize(function()
 		local s = Ui.hudScale()
 		pointsScale.Scale = s
