@@ -789,7 +789,14 @@ function ShopClient.start()
 		TextYAlignment = Enum.TextYAlignment.Top,
 		ZIndex = 22,
 		Parent = feedbackBody,
-	}, { corner(10), make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8) }) })
+	}, {
+		corner(10),
+		make("UIPadding", {
+			PaddingLeft = UDim.new(0, 10),
+			PaddingRight = UDim.new(0, 10),
+			PaddingTop = UDim.new(0, 8),
+		}),
+	})
 	local feedbackCount = label({
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0.64),
@@ -802,7 +809,8 @@ function ShopClient.start()
 	})
 	feedbackBox:GetPropertyChangedSignal("Text"):Connect(function()
 		if utf8.len(feedbackBox.Text) and utf8.len(feedbackBox.Text) > 300 then
-			feedbackBox.Text = string.sub(feedbackBox.Text, 1, utf8.offset(feedbackBox.Text, 301) - 1)
+			feedbackBox.Text =
+				string.sub(feedbackBox.Text, 1, utf8.offset(feedbackBox.Text, 301) - 1)
 		end
 		feedbackCount.Text = `{utf8.len(feedbackBox.Text) or 0} / 300`
 	end)
@@ -832,14 +840,20 @@ function ShopClient.start()
 		end
 		sending = true
 		feedbackNote.Text = "Sending…"
-		local ok, reason =
-			pcall(feedbackRemote.InvokeServer, feedbackRemote, feedbackCategory, feedbackBox.Text, Ui.device())
+		local ok, reason = pcall(
+			feedbackRemote.InvokeServer,
+			feedbackRemote,
+			feedbackCategory,
+			feedbackBox.Text,
+			Ui.device()
+		)
 		sending = false
 		if ok and reason == nil then
 			feedbackBox.Text = ""
 			feedbackNote.Text = "Sent! Thank you 💛"
 		else
-			feedbackNote.Text = FEEDBACK_REASONS[if ok then reason else "TryLater"] or "Couldn't send that"
+			feedbackNote.Text = FEEDBACK_REASONS[if ok then reason else "TryLater"]
+				or "Couldn't send that"
 		end
 	end)
 
@@ -1291,7 +1305,12 @@ function ShopClient.start()
 		end
 	end
 	for _, tab in
-		{ { "sound", "SOUND" }, { "timing", "TIMING" }, { "visual", "VISUAL" }, { "feedback", "FEEDBACK" } }
+		{
+			{ "sound", "SOUND" },
+			{ "timing", "TIMING" },
+			{ "visual", "VISUAL" },
+			{ "feedback", "FEEDBACK" },
+		}
 	do
 		local tabButton = button(settingsTabRow, tab[2], IDLE)
 		tabButton.Size = UDim2.fromScale(0.22, 1)

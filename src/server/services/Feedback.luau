@@ -33,15 +33,28 @@ local function filtered(player: Player, text: string): string?
 	return if okText then clean else nil
 end
 
-remote.OnServerInvoke = function(player: Player, category: unknown, text: unknown, device: unknown): string?
-	if typeof(category) ~= "string" or not Feedback.categories[category] or typeof(text) ~= "string" then
+remote.OnServerInvoke = function(
+	player: Player,
+	category: unknown,
+	text: unknown,
+	device: unknown
+): string?
+	if
+		typeof(category) ~= "string"
+		or not Feedback.categories[category]
+		or typeof(text) ~= "string"
+	then
 		return "Invalid"
 	end
 	text = string.gsub(string.gsub(text, "^%s+", ""), "%s+$", "")
 	if #text < 3 then
 		return "TooShort"
 	end
-	if utf8.len(text) == nil or #text > Feedback.maxLength * 4 or utf8.len(text) > Feedback.maxLength then
+	if
+		utf8.len(text) == nil
+		or #text > Feedback.maxLength * 4
+		or utf8.len(text) > Feedback.maxLength
+	then
 		return "TooLong"
 	end
 	local now = os.clock()
