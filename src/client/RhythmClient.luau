@@ -571,8 +571,14 @@ function RhythmClient.start()
 				Size = UDim2.fromScale(1, 1),
 			}, { corner(), ring, ringScale }),
 		})
-		circles[i] =
-			{ frame = frame, ring = ring, ringScale = ringScale, key = key, badge = badge, hit = hit }
+		circles[i] = {
+			frame = frame,
+			ring = ring,
+			ringScale = ringScale,
+			key = key,
+			badge = badge,
+			hit = hit,
+		}
 	end
 
 	-- Tonight's mode (Round sets it when training starts). Medium/Hard on keyboard or controller:
