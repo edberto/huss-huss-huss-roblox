@@ -696,7 +696,8 @@ function NightScreens.start()
 	end
 
 	-- Christmas night (Round, every Night.christmasEvery-th night in December): said at Dusk.
-	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
+	-- Also for players who join partway through Dusk.
+	local function christmasBanner()
 		if
 			ReplicatedStorage:GetAttribute("Phase") == "Dusk"
 			and ReplicatedStorage:GetAttribute("Christmas") == true
@@ -708,7 +709,9 @@ function NightScreens.start()
 				"LAST UNTIL DAWN TONIGHT FOR A SANTA HAT"
 			)
 		end
-	end)
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(christmasBanner)
+	task.defer(christmasBanner)
 	-- An earned cosmetic (station hat, Santa Hat): Round sets "Unlocked" to its name.
 	player:GetAttributeChangedSignal("Unlocked"):Connect(function()
 		local name = player:GetAttribute("Unlocked")
