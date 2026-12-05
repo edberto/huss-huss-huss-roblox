@@ -412,7 +412,9 @@ function RhythmClient.start()
 		local info = Night.stationInfo[player:GetAttribute("Station") :: any]
 			or Night.stationInfo.Basketball
 		local hp = math.floor(Progress.stationPoints(total, info.bonus) * Progress.hussPerPoint)
-		hp = math.floor(hp * Night.modeInfo[Night.modeOf(player:GetAttribute("NightMode"))].multiplier)
+		hp = math.floor(
+			hp * Night.modeInfo[Night.modeOf(player:GetAttribute("NightMode"))].multiplier
+		)
 		return if player:GetAttribute("SessionNights") == 1 then hp * 2 else hp
 	end
 	local function refreshPoints()
