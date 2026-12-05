@@ -95,7 +95,11 @@ Night.lockedInCount = 3 -- the last trainers standing glow for everyone
 Night.firstNightGap = 2
 Night.firstNightDrain = 0.5
 Night.firstNightGrace = 20 -- seconds at the start of a first night with no focus loss at all
-Night.firstDawnBonus = 150 -- Huss for lasting the whole of your first night
+Night.firstDawnBonus = 150
+-- New players quit 30-70 s into their first night with plenty of focus left: give them a win
+-- before that, once per account.
+Night.firstWorkoutTime = 45 -- seconds of first-night practice
+Night.firstWorkoutBonus = 50 -- Huss for lasting the whole of your first night
 Night.firstNightBpm = 84 -- tempo during the first-night grace, slower than the night's 100+
 
 -- Seconds between temptations for one player: 14 at the start of the night, 6 at the end.

@@ -159,11 +159,31 @@ function RhythmClient.start()
 	end
 	player:GetAttributeChangedSignal("Focus"):Connect(refreshFocus)
 	refreshFocus()
+	-- Under the clock while practising: how long until Dawn, the goal of the night.
+	local dawnIn = Ui.shout({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 58),
+		Size = UDim2.fromOffset(150, 24),
+		Text = "",
+		TextColor3 = Color3.fromHex("FFD246"),
+		Thickness = 2,
+		Visible = false,
+		Parent = gui,
+	})
 	local function refreshClock()
 		local text = ReplicatedStorage:GetAttribute("NightClock")
 		topBar.Visible = typeof(text) == "string"
 			and ReplicatedStorage:GetAttribute("Phase") == "Night"
 		clock.Text = if typeof(text) == "string" then text else ""
+		local left = math.max(
+			0,
+			math.floor(
+				(tonumber(ReplicatedStorage:GetAttribute("PhaseEnds")) or 0)
+					- workspace:GetServerTimeNow()
+			)
+		)
+		dawnIn.Visible = topBar.Visible and player:GetAttribute("Team") == "Trainer"
+		dawnIn.Text = string.format("DAWN IN %d:%02d", left // 60, left % 60)
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("NightClock"):Connect(refreshClock)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(refreshClock)
@@ -385,8 +405,16 @@ function RhythmClient.start()
 
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Top right: saved Huss Points plus what this night has earned so far.
+	-- Top right: saved Huss Points plus what this night has earned so far, as Dawn will pay it
+	-- before its bonuses (station bonus, mode, second night x2). Every hit flies a coin into it.
 	local sessionPoints = 0
+	local function tonightHuss(total: number): number
+		local info = Night.stationInfo[player:GetAttribute("Station") :: any]
+			or Night.stationInfo.Basketball
+		local hp = math.floor(Progress.stationPoints(total, info.bonus) * Progress.hussPerPoint)
+		hp = math.floor(hp * Night.modeInfo[Night.modeOf(player:GetAttribute("NightMode"))].multiplier)
+		return if player:GetAttribute("SessionNights") == 1 then hp * 2 else hp
+	end
 	local function refreshPoints()
 		local saved = tonumber(player:GetAttribute("HP")) or 0
 		local text = tostring(saved + sessionPoints)
@@ -401,6 +429,28 @@ function RhythmClient.start()
 	end
 	player:GetAttributeChangedSignal("HP"):Connect(refreshPoints)
 	refreshPoints()
+	local function flyCoin()
+		local from = hitWord.AbsolutePosition + hitWord.AbsoluteSize / 2
+		local to = pill.AbsolutePosition + Vector2.new(26, pill.AbsoluteSize.Y / 2)
+		local coin = make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = Color3.fromHex("FFD246"),
+			Position = UDim2.fromOffset(from.X, from.Y),
+			Size = UDim2.fromOffset(24, 24),
+			ZIndex = 30,
+			Parent = gui,
+		}, { corner(), stroke(2) })
+		local tween = TweenService:Create(
+			coin,
+			TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Position = UDim2.fromOffset(to.X, to.Y), Size = UDim2.fromOffset(14, 14) }
+		)
+		tween.Completed:Once(function()
+			coin:Destroy()
+			refreshPoints()
+		end)
+		tween:Play()
+	end
 
 	-- Under the pill: the friend bonus, while friends share the server (Products.nightMultiplier).
 	local friendChip = Ui.label({
@@ -759,12 +809,18 @@ function RhythmClient.start()
 		-- more taps are queued (stacked rings read as one target).
 		local keys, jumping = usesKeys(), jumps()
 		local onButton = not keys and not jumping
-		local approach = interval * APPROACH_BEATS
-		local queued = 0
+		-- The button keeps 2 beats of warning (as the first night had when most players got their
+		-- first combo); keys and the jumping button get 3, they have to find the spot.
+		local approach = interval * (if onButton then 2 else APPROACH_BEATS)
+		-- "x2" on the button: notes that follow the next one closely (a double), not just any
+		-- notes on their way.
+		local queued, firstTime = 0, nil
 		for _, note in upcoming do
-			local ahead = note.time - now
-			if ahead <= approach and ahead >= -0.12 then
-				queued += 1
+			if note.time - now >= -0.12 then
+				firstTime = firstTime or note.time
+				if note.time - firstTime < interval * 0.75 then
+					queued += 1
+				end
 			end
 		end
 		local used = 0
@@ -894,8 +950,12 @@ function RhythmClient.start()
 			if not style then
 				return
 			end
-			sessionPoints = math.floor(total * Progress.hussPerPoint) -- Huss so far, before bonuses
-			refreshPoints()
+			sessionPoints = tonightHuss(total)
+			if grade == "Perfect" or grade == "Good" then
+				flyCoin()
+			else
+				refreshPoints()
+			end
 			combo.Text = if streak > 0 then `x{Score.multiplier(streak)} · {streak}` else ""
 			flashWord(style.text, style.color, 0.5)
 			tapStroke.Color = if grade == "Miss" then PINK else MINT

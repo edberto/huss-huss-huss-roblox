@@ -695,6 +695,16 @@ function NightScreens.start()
 		end)
 	end
 
+	-- First night, 45 s in (Round grants the bonus once per account): a win before the point
+	-- where new players used to leave, and the goal for the rest of the night.
+	player:GetAttributeChangedSignal("FirstWorkout"):Connect(function()
+		popBanner(
+			"FIRST WORKOUT DONE!",
+			`+{Night.firstWorkoutBonus} HUSS · LAST UNTIL DAWN FOR +{Night.firstDawnBonus} MORE`
+		)
+		StationFx.play("huss6") -- our voice line
+	end)
+
 	local function showAllIn()
 		popBanner(
 			"EVERYONE GAVE IN!",

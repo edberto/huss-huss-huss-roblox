@@ -85,6 +85,7 @@ local results: { [Player]: Result } = {}
 local sessionNights: { [Player]: number } = {}
 local firstNight: { [Player]: boolean } = {} -- training their first night ever (tutorial)
 local slowUntil: { [Player]: number? } = {} -- os.clock() until which a first-timer gets the slow beat
+local workoutAt: { [Player]: number } = {} -- first night: when the first-workout bonus is due
 
 local function tempoFor(player: Player, nightBpm: number): number
 	local until_ = slowUntil[player]
@@ -138,6 +139,22 @@ local function record(player: Player, lasted: string?, progress: number)
 	player:SetAttribute("LastedUntil", lasted)
 end
 
+-- A first-night trainer still practising after Night.firstWorkoutTime: a one-time bonus and a
+-- banner (the client shows it when "FirstWorkout" is set).
+local function firstWorkout(player: Player)
+	local refused = Data.update(player, function(data)
+		if data.firstWorkout then
+			return "AlreadyClaimed"
+		end
+		data.firstWorkout = true
+		data.hp += Night.firstWorkoutBonus
+		return nil
+	end, "Onboarding", "FirstWorkout")
+	if not refused then
+		player:SetAttribute("FirstWorkout", workspace:GetServerTimeNow())
+	end
+end
+
 local function startTraining(player: Player)
 	Analytics.step(player, "Training")
 	player:SetAttribute("Team", "Trainer")
@@ -154,6 +171,7 @@ local function startTraining(player: Player)
 	)
 	-- First night: a slower beat while the grace lasts, then the night's tempo (see the loop).
 	slowUntil[player] = if firstNight[player] then os.clock() + Night.firstNightGrace else nil
+	workoutAt[player] = if firstNight[player] then os.clock() + Night.firstWorkoutTime else nil
 	Rhythm.start(player, tempoFor(player, Night.bpm(progressNow())))
 end
 
@@ -163,6 +181,7 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	local first = firstNight[player] -- cleared here, not in the other handler: order isn't fixed
 	firstNight[player] = nil
+	workoutAt[player] = nil
 	if
 		ReplicatedStorage:GetAttribute("Phase") ~= "Night"
 		or player:GetAttribute("Team") ~= "Trainer"
@@ -280,6 +299,14 @@ local function runNight()
 			end
 		end
 		Focus.tick(os.clock(), progress)
+		for player, at in workoutAt do
+			if os.clock() >= at then
+				workoutAt[player] = nil
+				if Focus.isTrainer(player) then
+					task.spawn(firstWorkout, player)
+				end
+			end
+		end
 		Npcs.tick(progress, Night.clockText(progress), bpm)
 		-- The last few trainers glow for everyone (only meaningful with more players than that).
 		local left = trainersLeft()

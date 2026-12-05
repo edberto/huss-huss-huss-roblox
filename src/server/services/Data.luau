@@ -29,6 +29,7 @@ export type Data = {
 	receipts: { string }, -- recent Robux purchase ids, so a receipt is never granted twice
 	secondWinds: number, -- bought but not yet used
 	tutorialDone: boolean,
+	firstWorkout: boolean, -- got the one-time first-workout bonus (Round)
 	codes: { [string]: boolean }, -- redeem codes already used
 	tapOffset: number, -- timing calibration in seconds (positive = audio heard late)
 	boostNights: number, -- nights of x2 Huss left from Huss Boost purchases
@@ -55,6 +56,7 @@ local TEMPLATE: Data = {
 	receipts = {},
 	secondWinds = 0,
 	tutorialDone = false,
+	firstWorkout = false,
 	codes = {},
 	tapOffset = 0,
 	boostNights = 0,
