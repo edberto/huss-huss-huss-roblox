@@ -311,7 +311,7 @@ function RhythmClient.start()
 	-- pop-up, a dance-off or a tag. Repeats of the same reason add up while it's showing.
 	local lossLabel = Ui.shout({
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 6, 0, -6),
+		Position = UDim2.fromOffset(6, -6),
 		Size = UDim2.new(1, 0, 0, 26),
 		Text = "",
 		TextColor3 = PINK,
@@ -322,13 +322,19 @@ function RhythmClient.start()
 	})
 	local lossReason, lossTotal, lossShown = "", 0, 0
 	player:GetAttributeChangedSignal("FocusHit"):Connect(function()
-		local reason, amount = string.match(tostring(player:GetAttribute("FocusHit")), "^(.-)|([%d%.]+)|")
+		local reason, amount =
+			string.match(tostring(player:GetAttribute("FocusHit")), "^(.-)|([%d%.]+)|")
 		if not reason then
 			return
 		end
-		lossTotal = (if lossLabel.Visible and reason == lossReason then lossTotal else 0) + tonumber(amount)
+		lossTotal = (if lossLabel.Visible and reason == lossReason then lossTotal else 0)
+			+ tonumber(amount)
 		lossReason = reason
-		lossLabel.Text = string.format("-%s FOCUS · %s", string.format("%g", math.floor(lossTotal * 10 + 0.5) / 10), reason)
+		lossLabel.Text = string.format(
+			"-%s FOCUS · %s",
+			string.format("%g", math.floor(lossTotal * 10 + 0.5) / 10),
+			reason
+		)
 		lossLabel.Visible = true
 		lossShown += 1
 		local shown = lossShown

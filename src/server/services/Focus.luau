@@ -151,7 +151,12 @@ function Focus.tick(now: number, progress: number)
 			local pending = current and current.pending[id]
 			if current and pending then
 				current.pending[id] = nil
-				setFocus(player, current, current.focus - spec.drain, `IGNORED {string.upper(kind)}`)
+				setFocus(
+					player,
+					current,
+					current.focus - spec.drain,
+					`IGNORED {string.upper(kind)}`
+				)
 			end
 		end)
 	end
