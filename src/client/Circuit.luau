@@ -198,11 +198,16 @@ function Circuit.start()
 	}, "FF2E93", "8A3CFF")
 	rushScale.Parent = rush
 	rushText.Text = "DAWN RUSH · HITS x2"
+	local rushAnnounced = false
 	local function onRush()
 		local on = ReplicatedStorage:GetAttribute("Rush") == true
 			and ReplicatedStorage:GetAttribute("Phase") == "Night"
 			and player:GetAttribute("Team") == "Trainer"
-		if on and not rush.Visible then
+		-- Out of the way of the Invite flyer and temptation prompts (it sat on top of them).
+		local covered = player:GetAttribute("FlyerUp") == true
+			or player:GetAttribute("PromptUp") == true
+		if on and not rushAnnounced then -- the slam and voice once, when the rush starts
+			rushAnnounced = true
 			StationFx.play("huss6")
 			rushScale.Scale = 1.6
 			TweenService:Create(
@@ -210,12 +215,16 @@ function Circuit.start()
 				TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 				{ Scale = 1 }
 			):Play()
+		elseif not on then
+			rushAnnounced = false
 		end
-		rush.Visible = on
+		rush.Visible = on and not covered
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("Rush"):Connect(onRush)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(onRush)
 	player:GetAttributeChangedSignal("Team"):Connect(onRush)
+	player:GetAttributeChangedSignal("FlyerUp"):Connect(onRush)
+	player:GetAttributeChangedSignal("PromptUp"):Connect(onRush)
 	onRush()
 end
 
