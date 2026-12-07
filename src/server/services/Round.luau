@@ -105,7 +105,9 @@ local function buildPodium(ranking: { any })
 			face.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 			face.PixelsPerStud = 40
 			face.Parent = block
-			for _, line in { { `{place}`, 0.05, 0.55 }, { string.upper(player.DisplayName), 0.62, 0.3 } } do
+			for _, line in
+				{ { `{place}`, 0.05, 0.55 }, { string.upper(player.DisplayName), 0.62, 0.3 } }
+			do
 				local label = Instance.new("TextLabel")
 				label.BackgroundTransparency = 1
 				label.Position = UDim2.fromScale(0.06, line[2])
