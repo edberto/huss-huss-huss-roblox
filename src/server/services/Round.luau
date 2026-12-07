@@ -4,6 +4,8 @@
 -- and sends each night's ranking to every client at Dawn.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Night = require(ReplicatedStorage.Shared.Night)
 local Analytics = require(script.Parent.Analytics)
@@ -77,10 +79,12 @@ local function clearPodium()
 		podium = nil
 	end
 end
+local RISE_TIME = 1.2
 local function buildPodium(ranking: { any })
 	clearPodium()
 	local model = Instance.new("Model")
 	model.Name = "Podium"
+	local risers = {}
 	local place = 0
 	for _, result in ranking do
 		local player = if result.npc then nil else Players:GetPlayerByUserId(result.userId)
@@ -125,12 +129,42 @@ local function buildPodium(ranking: { any })
 				label.TextStrokeTransparency = 0
 				label.Parent = face
 			end
-			local top = block.Position + Vector3.new(0, step.height / 2 + 3, 0)
-			character:PivotTo(CFrame.lookAt(top, top + Vector3.new(1, 0, 0))) -- facing the crowd
+			table.insert(risers, { block = block, character = character, place = place })
 		end
 	end
 	model.Parent = workspace
 	podium = model
+	-- The steps rise out of the street with their players standing on them: bronze, silver,
+	-- then gold. Each root is anchored for the ride so the player can't step off mid-rise.
+	for _, riser in risers do
+		local block, character = riser.block, riser.character
+		local final = block.Position
+		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			root.Anchored = true
+		end
+		local function at(eased: number)
+			block.Position = final - Vector3.new(0, block.Size.Y * (1 - eased), 0)
+			local top = block.Position + Vector3.new(0, block.Size.Y / 2 + 3, 0)
+			character:PivotTo(CFrame.lookAt(top, top + Vector3.new(1, 0, 0))) -- facing the crowd
+		end
+		at(0) -- sunk, top flush with the street, until its turn
+		task.spawn(function()
+			task.wait((#risers - riser.place) * 0.35)
+			local started = os.clock()
+			repeat
+				RunService.Heartbeat:Wait()
+				if not block.Parent or character.Parent == nil then
+					break
+				end
+				local t = math.min((os.clock() - started) / RISE_TIME, 1)
+				at(TweenService:GetValue(t, Enum.EasingStyle.Back, Enum.EasingDirection.Out))
+			until t >= 1
+			if root then
+				root.Anchored = false
+			end
+		end)
+	end
 end
 
 local resultsEvent = Instance.new("RemoteEvent")
