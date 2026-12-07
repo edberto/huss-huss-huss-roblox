@@ -12,8 +12,8 @@ local remotes = ReplicatedStorage:WaitForChild("RhythmRemotes")
 
 local HINTS = {
 	dusk = if game:GetService("UserInputService").TouchEnabled
-		then "Pick your practice! Earbuds? Tap Settings"
-		else "Pick your practice!",
+		then "Tonight: hoops, gym, then burgers. Tap HUSS! Earbuds? Tap Settings"
+		else "Tonight: hoops, gym, then burgers. Hit HUSS!",
 	beat = "Tap when the ring closes on the circle. Get 4 in a row!",
 	skill = "Orange circle = skill move, x2!",
 	temptation = "Say no! Tap before it runs out",

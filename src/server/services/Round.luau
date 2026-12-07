@@ -45,12 +45,85 @@ local Round = {}
 local partyLawn =
 	workspace:WaitForChild("Town"):WaitForChild("PartyHouse"):WaitForChild("Lawn") :: BasePart
 
+-- Dusk and Dawn: everyone meets on the street in front of the party house (the afterparty),
+-- facing the Dawn podium; trainers go home when night falls.
+local GATHER = Vector3.new(partyLawn.Position.X + 16, 3.2, partyLawn.Position.Z)
+local PODIUM = GATHER + Vector3.new(-5, 0, 0) -- between the crowd and the lawn
+local STREET_Y = 0.2
+
+local function toGather(player: Player)
+	local character = player.Character
+	if not character then
+		return
+	end
+	-- Anywhere on the half circle in front of the podium.
+	local angle = (math.random() - 0.5) * math.pi
+	local radius = 4 + math.random() * 5
+	local at = GATHER + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+	character:PivotTo(CFrame.lookAt(at, Vector3.new(PODIUM.X, at.Y, PODIUM.Z)))
+end
+
+-- The top three real players stand on gold / silver / bronze blocks at Dawn, named overhead.
+local PODIUM_STEPS = {
+	{ height = 2.4, z = 0, color = Color3.fromHex("FFD246") },
+	{ height = 1.6, z = -4.4, color = Color3.fromHex("C8D2E6") },
+	{ height = 1, z = 4.4, color = Color3.fromHex("E68C50") },
+}
+local podium: Model? = nil
+local function clearPodium()
+	if podium then
+		podium:Destroy()
+		podium = nil
+	end
+end
+local function buildPodium(ranking: { any })
+	clearPodium()
+	local model = Instance.new("Model")
+	model.Name = "Podium"
+	local place = 0
+	for _, result in ranking do
+		local player = if result.npc then nil else Players:GetPlayerByUserId(result.userId)
+		local character = player and player.Character
+		if player and character and place < #PODIUM_STEPS then
+			place += 1
+			local step = PODIUM_STEPS[place]
+			local block = Instance.new("Part")
+			block.Name = `Step{place}`
+			block.Anchored = true
+			block.Size = Vector3.new(4, step.height, 4)
+			block.Position = Vector3.new(PODIUM.X, STREET_Y + step.height / 2, PODIUM.Z + step.z)
+			block.Color = step.color
+			block.Material = Enum.Material.SmoothPlastic
+			block.TopSurface = Enum.SurfaceType.Smooth
+			block.Parent = model
+			local board = Instance.new("BillboardGui")
+			board.Size = UDim2.fromOffset(180, 40)
+			board.StudsOffset = Vector3.new(0, step.height / 2 + 7.5, 0)
+			board.MaxDistance = 90
+			board.Parent = block
+			local label = Instance.new("TextLabel")
+			label.BackgroundTransparency = 1
+			label.Size = UDim2.fromScale(1, 1)
+			label.FontFace = Font.new("rbxasset://fonts/families/LuckiestGuy.json")
+			label.Text = `{place} · {string.upper(player.DisplayName)}`
+			label.TextColor3 = step.color
+			label.TextScaled = true
+			label.TextStrokeTransparency = 0
+			label.Parent = board
+			local top = block.Position + Vector3.new(0, step.height / 2 + 3, 0)
+			character:PivotTo(CFrame.lookAt(top, top + Vector3.new(1, 0, 0))) -- facing the crowd
+		end
+	end
+	model.Parent = workspace
+	podium = model
+end
+
 local resultsEvent = Instance.new("RemoteEvent")
 resultsEvent.Name = "NightResults" -- server -> client: { Result }, sorted best first
 resultsEvent.Parent = ReplicatedStorage:WaitForChild("RhythmRemotes")
 
--- AFK: a player sits out every night (no station, no team, can't be targeted) and roams freely
--- until they switch it off; then they're back in from the next Dusk.
+-- Sitting out ("NOT TONIGHT" at Dusk, or idle all last night): no station, no team, can't be
+-- targeted, roams freely. It carries over to the next Dusk, where HUSS! takes it back.
 local afkEvent = Instance.new("RemoteEvent")
 afkEvent.Name = "SetAfk" -- client -> server: boolean
 afkEvent.Parent = ReplicatedStorage
@@ -489,9 +562,10 @@ function Round.run()
 			local partier = player:GetAttribute("Team") == "Partier"
 			local roaming = player:GetAttribute("Team") == "Afk"
 				or ReplicatedStorage:GetAttribute("Phase") ~= "Night"
-			if not partier then
-				-- Indoors (garage, kitchen) only while training; otherwise the driveway.
-				Homes.placeOnSpot(player, roaming)
+			if roaming then
+				toGather(player) -- Dusk, Dawn, or sitting the night out: at the party house
+			elseif not partier then
+				Homes.placeOnSpot(player) -- a trainer spawning mid-Night: held on the spot
 			end
 			setMovement(player, partier or roaming)
 		end)
@@ -511,6 +585,7 @@ function Round.run()
 		setPhase("Dusk", Night.duskTime)
 		ReplicatedStorage:SetAttribute("NightClock", nil)
 		Npcs.clear()
+		clearPodium()
 		for _, player in Players:GetPlayers() do
 			player:SetAttribute(
 				"Team",
@@ -520,7 +595,7 @@ function Round.run()
 			task.spawn(QuestService.refresh, player) -- a new UTC day brings new quests
 			task.spawn(Referrals.collect, player) -- rewards for friends who joined elsewhere
 			player:SetAttribute("Focus", Night.focusStart)
-			task.spawn(player.LoadCharacter, player) -- everyone back to the driveway
+			task.spawn(player.LoadCharacter, player) -- everyone fresh, at the party house
 		end
 		task.wait(Night.duskTime)
 
@@ -528,18 +603,22 @@ function Round.run()
 
 		setPhase("Dawn", Night.dawnTime)
 		for _, player in Players:GetPlayers() do
-			if player:GetAttribute("Team") ~= "Partier" then
-				Homes.placeOnSpot(player, true) -- out of the garage or kitchen
-			end
+			toGather(player) -- the afterparty: the whole street in front of the party house
 			setMovement(player, true) -- free to roam until the next Dusk
 		end
 		local ranking = sortedResults()
+		buildPodium(ranking)
 		-- Pay everyone: points, party points and placement bonuses become saved Huss Points,
 		-- and the night's points become XP for the station they practised.
 		for place, result in ranking do
 			-- NPC rows have negative ids, and so do Studio test players (Player1 = -1): skip NPCs.
 			local player = if result.npc then nil else Players:GetPlayerByUserId(result.userId)
 			if player then
+				-- Didn't play at all tonight (no hits, no party points): probably away. Next Dusk
+				-- they start out as "sitting out"; HUSS! brings them back.
+				if (result.points or 0) == 0 and (result.party or 0) == 0 then
+					player:SetAttribute("Afk", true)
+				end
 				-- Second Wind users can't win the last-trainer-standing bonus (design doc).
 				local rewardPlace = if player:GetAttribute("UsedSecondWind") == true
 					then math.max(place, 2)

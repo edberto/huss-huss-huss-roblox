@@ -109,15 +109,17 @@ function NightScreens.start()
 			Padding = UDim.new(0.035, 0),
 		}),
 	})
-	-- After picking, DONE (or a click anywhere off the cards) folds the picker away; the title pill
-	-- stays with the countdown and opens it again.
+	-- "HUSS TONIGHT?": HUSS! (the default: nobody sits out by not answering) or NOT TONIGHT (sit
+	-- the night out, free to roam; replaces the old AFK switch). Either folds the picker away (so
+	-- does a click off the cards); the title pill stays with the countdown and opens it again.
+	local afkEvent = ReplicatedStorage:WaitForChild("SetAfk") :: RemoteEvent
 	local done = make("TextButton", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		BackgroundColor3 = Color3.fromHex("5AD278"),
 		FontFace = Ui.display,
-		Position = UDim2.fromScale(0.36, 0.715),
+		Position = UDim2.fromScale(0.26, 0.715),
 		Size = UDim2.fromScale(0.14, 0.07),
-		Text = "DONE",
+		Text = "HUSS!",
 		TextColor3 = Color3.new(1, 1, 1),
 		TextScaled = true,
 		Parent = dusk,
@@ -142,20 +144,58 @@ function NightScreens.start()
 		Parent = dusk,
 	})
 	local skipButton: GuiObject? = nil -- set once the skip button exists, below
+	local notTonightButton: GuiObject? = nil -- likewise
 	local function setPickerOpen(open: boolean)
 		cards.Visible = open
 		done.Visible = open
+		if notTonightButton then
+			notTonightButton.Visible = open
+		end
 		reopen.Visible = not open
 		if skipButton then
 			skipButton.Visible = open
 		end
 	end
-	done.Activated:Connect(function()
+	local function huss()
+		afkEvent:FireServer(false)
+		setPickerOpen(false)
+	end
+	done.Activated:Connect(huss)
+	Ui.bind(done, { Enum.KeyCode.Return }, { Enum.KeyCode.ButtonB }, huss)
+	local notTonight = make("TextButton", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		BackgroundColor3 = Color3.fromHex("6E6A78"),
+		FontFace = Ui.display,
+		Position = UDim2.fromScale(0.41, 0.715),
+		Size = UDim2.fromScale(0.14, 0.07),
+		Text = "NOT TONIGHT",
+		TextColor3 = Color3.new(1, 1, 1),
+		TextScaled = true,
+		Parent = dusk,
+	}, {
+		corner(),
+		outline(4),
+		make("UIStroke", {
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+			Color = BLACK,
+			Thickness = 2,
+		}),
+		make("UIPadding", { PaddingTop = UDim.new(0.24, 0), PaddingBottom = UDim.new(0.18, 0) }),
+	})
+	notTonight.Activated:Connect(function()
+		StationFx.play("clap", 0.8)
+		afkEvent:FireServer(true)
 		setPickerOpen(false)
 	end)
-	Ui.bind(done, { Enum.KeyCode.Return }, { Enum.KeyCode.ButtonB }, function()
-		setPickerOpen(false)
-	end)
+	-- Answered NOT TONIGHT: the button says so (pressing HUSS! takes it back).
+	local function refreshAnswer()
+		local out = player:GetAttribute("Afk") == true
+		notTonight.Text = if out then "✓ SITTING OUT" else "NOT TONIGHT"
+		done.Text = if out then "HUSS AFTER ALL" else "HUSS!"
+	end
+	player:GetAttributeChangedSignal("Afk"):Connect(refreshAnswer)
+	refreshAnswer()
+	notTonightButton = notTonight
 	reopen.Activated:Connect(function()
 		setPickerOpen(true)
 	end)
@@ -357,7 +397,7 @@ function NightScreens.start()
 		AnchorPoint = Vector2.new(0, 0),
 		BackgroundColor3 = Color3.fromHex("FF2E93"),
 		FontFace = Ui.display,
-		Position = UDim2.fromScale(0.44, 0.715), -- right of DONE
+		Position = UDim2.fromScale(0.49, 0.715), -- right of NOT TONIGHT
 		Size = UDim2.fromScale(0.3, 0.07),
 		Text = "",
 		Parent = dusk,
@@ -920,6 +960,7 @@ function NightScreens.start()
 		}),
 		make("UIPadding", { PaddingTop = UDim.new(0.2, 0), PaddingBottom = UDim.new(0.14, 0) }),
 	})
+	local resultsPinned, dawnCount = false, 0
 	local function setResultsOpen(open: boolean)
 		card.Visible = open
 		closeResults.Visible = open
@@ -944,6 +985,7 @@ function NightScreens.start()
 		setResultsOpen(false)
 	end)
 	showResults.Activated:Connect(function()
+		resultsPinned = true -- opened by hand: no auto-fold
 		setResultsOpen(true)
 	end)
 	Ui.bind(closeResults, { Enum.KeyCode.Return }, { Enum.KeyCode.ButtonB }, function()
@@ -1308,16 +1350,27 @@ function NightScreens.start()
 	-- Phase changes: show the right screen (the sky is Sky.luau) -----------------
 	local function onPhase()
 		local phase = ReplicatedStorage:GetAttribute("Phase")
-		dusk.Visible = phase == "Dusk" and player:GetAttribute("Afk") ~= true -- AFK: no picking
+		dusk.Visible = phase == "Dusk" -- everyone is asked, sitting-out players too
 		dawn.Visible = phase == "Dawn"
 		setPickerOpen(true) -- each Dusk and Dawn starts open
 		setResultsOpen(true)
 		if phase ~= "Night" then
 			prompt.Visible = false
 		end
+		-- The afterparty: the results card has its moment, then folds to its RESULTS button so the
+		-- street (podium, dancing) is in view. Opening it again keeps it open.
+		if phase == "Dawn" then
+			resultsPinned = false
+			dawnCount += 1
+			local this = dawnCount
+			task.delay(8, function()
+				if this == dawnCount and not resultsPinned then
+					setResultsOpen(false)
+				end
+			end)
+		end
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(onPhase)
-	player:GetAttributeChangedSignal("Afk"):Connect(onPhase)
 	onPhase()
 
 	-- Countdowns tick once a second.
@@ -1325,7 +1378,7 @@ function NightScreens.start()
 		while true do
 			local endsAt = ReplicatedStorage:GetAttribute("PhaseEnds")
 			if typeof(endsAt) == "number" then
-				duskTitle.Text = `DUSK · TONIGHT'S CIRCUIT · {Ui.countdown(endsAt)}`
+				duskTitle.Text = `HUSS TONIGHT? · {Ui.countdown(endsAt)}`
 				nextNight.Text = `NEXT NIGHT IN {Ui.countdown(endsAt)}`
 			end
 			task.wait(0.5)
