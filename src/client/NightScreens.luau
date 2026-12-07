@@ -737,6 +737,9 @@ function NightScreens.start()
 	-- At Dawn a celebration banner gets the screen to itself and the results card waits (it sat
 	-- right on top of the card's rows). Set once the card exists, further down.
 	local holdResults: (seconds: number) -> () = function() end
+	local resultsHeld: () -> boolean = function()
+		return false
+	end
 	local function popBanner(title: string, sub: string, seconds: number?)
 		allInShown += 1
 		local shown = allInShown
@@ -970,10 +973,9 @@ function NightScreens.start()
 		placeClose()
 	end
 	local held = 0 -- bumped per hold, so an older timer can't bring the card back early
+	local heldUntil = 0 -- the phase change may land after the results: it mustn't reopen early
 	holdResults = function(seconds: number)
-		if ReplicatedStorage:GetAttribute("Phase") ~= "Dawn" then
-			return
-		end
+		heldUntil = os.clock() + seconds
 		held += 1
 		local mine = held
 		setResultsOpen(false)
@@ -982,6 +984,9 @@ function NightScreens.start()
 				setResultsOpen(true)
 			end
 		end)
+	end
+	resultsHeld = function(): boolean
+		return os.clock() < heldUntil
 	end
 	closeResults.Activated:Connect(function()
 		setResultsOpen(false)
@@ -1355,7 +1360,7 @@ function NightScreens.start()
 		dusk.Visible = phase == "Dusk" -- everyone is asked, sitting-out players too
 		dawn.Visible = phase == "Dawn"
 		setPickerOpen(true) -- each Dusk and Dawn starts open
-		setResultsOpen(true)
+		setResultsOpen(not resultsHeld()) -- unless a celebration banner has the screen
 		if phase ~= "Night" then
 			prompt.Visible = false
 		end
