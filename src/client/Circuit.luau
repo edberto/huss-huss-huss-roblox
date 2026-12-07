@@ -29,7 +29,8 @@ function Circuit.start()
 	local run = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.5, 0.64), -- clear of the temptation prompts at the top
+		-- Top: the middle is the player's own character, and no temptations come on the run.
+		Position = UDim2.fromScale(0.5, 0.27),
 		Size = UDim2.fromScale(0.6, 0.16),
 		Visible = false,
 		Parent = gui,
@@ -83,6 +84,20 @@ function Circuit.start()
 			and (home:FindFirstChild(`PracticeSpot_{to}`) or home:FindFirstChild("PracticeSpot"))
 		marker.Adornee = spot :: any
 		marker.Enabled = spot ~= nil
+		-- Turn the camera to face the next spot from behind the player, so they see where to go.
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if spot and root and spot:IsA("BasePart") then
+			task.defer(function() -- after the camera switches back to following the player
+				local camera = workspace.CurrentCamera
+				local flat = (spot.Position - root.Position) * Vector3.new(1, 0, 1)
+				local dir = if flat.Magnitude > 0.1 then flat.Unit else -camera.CFrame.LookVector
+				camera.CFrame = CFrame.lookAt(
+					root.Position - dir * 12 + Vector3.new(0, 6, 0),
+					spot.Position
+				)
+			end)
+		end
 	end
 	player:GetAttributeChangedSignal("RunTo"):Connect(onRun)
 	onRun()

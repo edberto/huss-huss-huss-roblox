@@ -1,7 +1,7 @@
 --!strict
 -- Short camera moments (players skip them with a tap): night falls (a sweep from over the party
--- house down to your station, ~2 s, inside the beat's lead-in), the Dawn Rush punch (a zoom
--- kick while you keep playing) and Dawn (the street's top trainer, ~3 s).
+-- house down to your station, ~2 s, inside the beat's lead-in) and the Dawn Rush punch (a zoom
+-- kick while you keep playing). No Dawn shot: the results card covers the screen then.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -108,34 +108,13 @@ function Cinematics.start(updateCamera: () -> ())
 		busy = false
 	end
 
-	local function dawn(results: { any })
-		local top = results[1]
-		local who = top and top.lasted == nil and Players:GetPlayerByUserId(top.userId or 0)
-		local character = who and who.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if busy or not root or not who then
-			return
-		end
-		busy = true
-		local at = root.Position
-		play("LOCKED IN ALL NIGHT", string.upper(who.DisplayName), {
-			{ CFrame.lookAt(at + Vector3.new(14, 7, 14), at), 0.8 },
-			{ CFrame.lookAt(at + Vector3.new(-8, 3, 9), at + Vector3.new(0, 1.5, 0)), 2 },
-		}, updateCamera)
-		busy = false
-	end
-
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		if ReplicatedStorage:GetAttribute("Phase") == "Night" then
 			task.spawn(nightFalls)
 		end
 	end)
-	local remotes = ReplicatedStorage:WaitForChild("RhythmRemotes");
-	(remotes:WaitForChild("NightResults") :: RemoteEvent).OnClientEvent:Connect(function(results)
-		task.spawn(dawn, results)
-	end)
 
-	-- Dawn Rush: a zoom kick and a short shake, play goes on (none with calm flashing on).
+	-- Dawn Rush: a zoom kick, play goes on (none with calm flashing on).
 	ReplicatedStorage:GetAttributeChangedSignal("Rush"):Connect(function()
 		if
 			ReplicatedStorage:GetAttribute("Rush") ~= true
