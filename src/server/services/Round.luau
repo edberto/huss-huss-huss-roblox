@@ -79,7 +79,8 @@ local function clearPodium()
 		podium = nil
 	end
 end
-local RISE_TIME = 1.2
+local RISE_TIME = 1
+local RISE_START = 0.9 -- once the clients have framed the podium (Cinematics), before the results card
 local function buildPodium(ranking: { any })
 	clearPodium()
 	local model = Instance.new("Model")
@@ -150,7 +151,7 @@ local function buildPodium(ranking: { any })
 		end
 		at(0) -- sunk, top flush with the street, until its turn
 		task.spawn(function()
-			task.wait((#risers - riser.place) * 0.35)
+			task.wait(RISE_START + (#risers - riser.place) * 0.25)
 			local started = os.clock()
 			repeat
 				RunService.Heartbeat:Wait()
