@@ -118,7 +118,22 @@ function Cinematics.start(updateCamera: () -> ())
 		-- After the server has moved the character: the camera module snaps behind a teleported
 		-- character, so frame it once that's done (and again in case the move arrived late).
 		task.wait(0.8)
-		Ui.aimCamera(CFrame.lookAt(podium + Vector3.new(17, 8, 0), podium + Vector3.new(0, 1.5, 0)))
+		-- A held shot: the Custom camera would re-centre on the head and hide the steps' names
+		-- behind the bottom buttons. Walking, or the next phase, hands the camera back.
+		local phase = ReplicatedStorage:GetAttribute("Phase")
+		local camera = workspace.CurrentCamera
+		camera.CameraType = Enum.CameraType.Scriptable
+		local shot = CFrame.lookAt(podium + Vector3.new(20, 6, 0), podium + Vector3.new(0, 2, 0))
+		camera.CFrame = shot
+		repeat
+			task.wait(0.1)
+			local character = Players.LocalPlayer.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local walking = humanoid and humanoid.MoveDirection.Magnitude > 0
+		until walking or ReplicatedStorage:GetAttribute("Phase") ~= phase or camera.CFrame ~= shot
+		if camera.CFrame == shot then -- not if another shot (the night sweep) took over
+			camera.CameraType = Enum.CameraType.Custom
+		end
 	end
 
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
