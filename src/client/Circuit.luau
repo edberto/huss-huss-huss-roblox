@@ -62,7 +62,8 @@ function Circuit.start()
 		Enabled = false,
 		Size = UDim2.fromOffset(140, 56),
 		StudsOffset = Vector3.new(0, 3, 0),
-		Parent = gui,
+		ResetOnSpawn = false,
+		Parent = gui.Parent, -- a BillboardGui inside a ScreenGui never draws
 	}, { Ui.shout({ Size = UDim2.fromScale(1, 1), Text = "▼ HERE", TextColor3 = GOLD }) })
 
 	local function onRun()
