@@ -252,7 +252,9 @@ stationHit.OnClientEvent:Connect(function(who: Player, grade: string, skill: boo
 	if rig and isPractising(who) then
 		stationOf(rig).onResult(grade, skill)
 		Pose.hit(who, grade, skill)
-		if grade == "Miss" then
+		-- Only partiers see other trainers' misses ("your distraction landed"). Trainers saw them
+		-- through walls right over their own character and took them for their own misses.
+		if grade == "Miss" and player:GetAttribute("Team") == "Partier" then
 			StationFx.missOver(who)
 		end
 	end
