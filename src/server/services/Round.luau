@@ -101,9 +101,16 @@ local function buildPodium(ranking: { any })
 			board.Size = UDim2.fromOffset(180, 40)
 			board.StudsOffset = Vector3.new(0, step.height / 2 + 7.5, 0)
 			board.MaxDistance = 90
+			board.AlwaysOnTop = true -- it lands on the yellow arch sign
 			board.Parent = block
 			local label = Instance.new("TextLabel")
-			label.BackgroundTransparency = 1
+			label.BackgroundColor3 = Color3.fromHex("1E0F32")
+			label.BackgroundTransparency = 0.15
+			Instance.new("UICorner", label).CornerRadius = UDim.new(0.5, 0)
+			local pad = Instance.new("UIPadding")
+			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
+			pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+			pad.Parent = label
 			label.Size = UDim2.fromScale(1, 1)
 			label.FontFace = Font.new("rbxasset://fonts/families/LuckiestGuy.json")
 			label.Text = `{place} · {string.upper(player.DisplayName)}`
