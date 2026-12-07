@@ -210,15 +210,14 @@ function Data.update(
 	return refused
 end
 
--- Credit one night: Huss Points plus XP for the station the player practised.
--- Returns the station level before and after, for the Dawn card.
--- Credits a night's Huss and practice XP. Returns the level before and after, the Huss actually
--- credited (after group, VIP and boost) and whether a boost night was used.
+-- Credits a night's Huss and each circuit station's XP. Returns `station`'s level before and
+-- after (the Dawn card), the Huss actually credited (after group, VIP and boost) and whether a
+-- boost night was used.
 function Data.creditNight(
 	player: Player,
 	hp: number,
 	station: string,
-	xp: number
+	xp: { [string]: number }
 ): (number, number, number, boolean)
 	local data = Data.get(player)
 	if not data then
@@ -239,14 +238,16 @@ function Data.creditNight(
 	if credited > 0 then
 		Analytics.economy(player, credited, data.hp, "Gameplay", `Night_{station}`)
 	end
-	data.stationXp[station] = (data.stationXp[station] or 0) + math.max(0, math.floor(xp))
+	for name, points in xp do
+		local was = Progress.level(data.stationXp[name] or 0)
+		data.stationXp[name] = (data.stationXp[name] or 0) + math.max(0, math.floor(points))
+		for level = was + 1, Progress.level(data.stationXp[name]) do
+			Analytics.levelUp(player, name, level)
+		end
+	end
 	data.nights += 1
 	publish(player, data)
-	local after = Progress.level(data.stationXp[station])
-	for level = before + 1, after do
-		Analytics.levelUp(player, station, level)
-	end
-	return before, after, credited, boosted
+	return before, Progress.level(data.stationXp[station] or 0), credited, boosted
 end
 
 -- Lifetime leaderboard stats (best combo, dawns, drag-ins, party points).

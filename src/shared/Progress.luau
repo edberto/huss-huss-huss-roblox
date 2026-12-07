@@ -56,6 +56,15 @@ function Progress.stationPoints(points: number, bonus: number): number
 	return math.floor(points * (1 + bonus))
 end
 
+-- A night's points across the circuit: each station's points with its own bonus.
+function Progress.circuitPoints(legs: { [string]: number }, bonuses: { [string]: number }): number
+	local total = 0
+	for station, points in legs do
+		total += Progress.stationPoints(points, bonuses[station] or 0)
+	end
+	return total
+end
+
 function Progress.nightReward(
 	points: number,
 	partyPoints: number,

@@ -228,6 +228,17 @@ function Npcs.finish(progress: number, clockText: string)
 	end
 end
 
+-- NPC trainers still practising (the street's "locked in" count).
+function Npcs.trainersLeft(): number
+	local count = 0
+	for _, npc in npcs do
+		if not npc.partier then
+			count += 1
+		end
+	end
+	return count
+end
+
 -- Ranking rows for the Dawn card (negative ids so they never match a real player).
 function Npcs.results(): { any }
 	local rows = {}

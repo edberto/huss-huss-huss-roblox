@@ -8,6 +8,8 @@ local Burger = require(script.Burger)
 local Dance = require(script.Dance)
 local Sky = require(script.Sky)
 local StationFx = require(script.StationFx)
+local Cinematics = require(script.Cinematics)
+local Circuit = require(script.Circuit)
 local GiveIn = require(script.GiveIn)
 local Gym = require(script.Gym)
 local NightScreens = require(script.NightScreens)
@@ -38,10 +40,12 @@ local function cameraPoint(): BasePart
 	) :: BasePart
 end
 -- Trainers practising at Night get the fixed practice view; everyone else (Dusk, Dawn,
--- partiers, AFK players) walks around with the normal camera.
+-- partiers, AFK players, trainers on the run between circuit stations) walks around with the
+-- normal camera.
 local function practising(): boolean
 	return ReplicatedStorage:GetAttribute("Phase") == "Night"
 		and player:GetAttribute("Team") == "Trainer"
+		and player:GetAttribute("RunTo") == nil
 end
 local function updateCamera()
 	local free = not practising()
@@ -81,6 +85,7 @@ player:GetAttributeChangedSignal("Team"):Connect(function()
 	end
 end)
 player:GetAttributeChangedSignal("Station"):Connect(updateCamera)
+player:GetAttributeChangedSignal("RunTo"):Connect(updateCamera)
 ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(updateCamera)
 updateCamera()
 
@@ -148,7 +153,7 @@ end)
 
 -- Every trainer's station runs on every screen: yours from your own hits, everyone else's from
 -- StationHit, so you can watch the street practise. Joint poses and props are local, so each
--- client draws them all. The station picked at Dusk gets every hit; the others hide their props.
+-- client draws them all. The circuit station they're on gets every hit; the others hide their props.
 type Rig = { owner: Player, stations: { [string]: StationFx.Station } }
 local rigs: { [Player]: Rig } = {}
 
@@ -156,6 +161,7 @@ local function isPractising(who: Player): boolean
 	return ReplicatedStorage:GetAttribute("Phase") == "Night"
 		and who:GetAttribute("Team") == "Trainer"
 		and who:GetAttribute("Station") ~= nil
+		and who:GetAttribute("RunTo") == nil
 end
 local function stationOf(rig: Rig): StationFx.Station
 	return rig.stations[rig.owner:GetAttribute("Station")] or rig.stations.Basketball
@@ -205,6 +211,7 @@ local function addRig(who: Player)
 		updateRig(rig)
 	end
 	who:GetAttributeChangedSignal("Station"):Connect(refresh)
+	who:GetAttributeChangedSignal("RunTo"):Connect(refresh)
 	who:GetAttributeChangedSignal("Team"):Connect(refresh)
 	who.CharacterAdded:Connect(function(character)
 		character:WaitForChild("Head", 5)
@@ -252,6 +259,8 @@ stationHit.OnClientEvent:Connect(function(who: Player, grade: string, skill: boo
 end)
 RhythmClient.start()
 NightScreens.start()
+Circuit.start()
+Cinematics.start(updateCamera)
 PartyClient.start()
 PartyMusic.start()
 Ranks.start()

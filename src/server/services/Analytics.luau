@@ -14,13 +14,22 @@ Analytics.steps = table.freeze({
 	Combo = 4, -- reached an x2 multiplier: they get the rhythm
 	NightOver = 5, -- gave in or lasted until dawn
 	Dawn = 6, -- saw the results (tutorial done)
+	Night2 = 7, -- finished a second night this session
+	Night3 = 8, -- and a third (~5 min in)
 })
 
 local logged: { [Player]: { [string]: boolean } } = {}
 
 function Analytics.step(player: Player, name: string)
 	local done = logged[player]
-	if not done or done[name] or player:GetAttribute("TutorialDone") ~= false then
+	if not done then
+		return
+	end
+	-- New = tutorial not done when the session started (it flips at the first Dawn).
+	if player:GetAttribute("TutorialDone") == false then
+		done.new = true
+	end
+	if not done.new or done[name] then
 		return
 	end
 	done[name] = true

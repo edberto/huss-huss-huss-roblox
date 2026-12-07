@@ -163,7 +163,7 @@ function RhythmClient.start()
 	local dawnIn = Ui.shout({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 58),
-		Size = UDim2.fromOffset(150, 24),
+		Size = UDim2.fromOffset(300, 24),
 		Text = "",
 		TextColor3 = Color3.fromHex("FFD246"),
 		Thickness = 2,
@@ -182,10 +182,15 @@ function RhythmClient.start()
 					- workspace:GetServerTimeNow()
 			)
 		)
-		dawnIn.Visible = topBar.Visible and player:GetAttribute("Team") == "Trainer"
-		dawnIn.Text = string.format("DAWN IN %d:%02d", left // 60, left % 60)
+		-- "5/8": trainers on the street still locked in (players and NPCs), out of the night's.
+		local locked = ReplicatedStorage:GetAttribute("LockedIn")
+		local still, total = string.match(tostring(locked), "^(%d+)/(%d+)$")
+		dawnIn.Visible = topBar.Visible
+		dawnIn.Text = (if still then `{still} OF {total} LOCKED IN · ` else "")
+			.. string.format("DAWN IN %d:%02d", left // 60, left % 60)
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("NightClock"):Connect(refreshClock)
+	ReplicatedStorage:GetAttributeChangedSignal("LockedIn"):Connect(refreshClock)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(refreshClock)
 	refreshClock()
 

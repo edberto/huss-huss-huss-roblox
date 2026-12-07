@@ -28,7 +28,8 @@ export type Result = {
 	lasted: string?, -- clock time the player gave in; nil = locked in all night
 	progress: number, -- how far through the night they lasted, 0-1
 	party: number, -- party points earned as a partier
-	station: string,
+	station: string, -- the last circuit station reached
+	legs: { [string]: number }, -- points per circuit station
 	earned: number?, -- Huss Points credited at Dawn
 	levelBefore: number?,
 	levelAfter: number?,
@@ -87,14 +88,32 @@ local firstNight: { [Player]: boolean } = {} -- training their first night ever 
 local slowUntil: { [Player]: number? } = {} -- os.clock() until which a first-timer gets the slow beat
 local workoutAt: { [Player]: number } = {} -- first night: when the first-workout bonus is due
 local christmas = false -- tonight is a Christmas night (set at Dusk)
+-- Circuit: points per station so far tonight, and the score total when the current leg began.
+local legPoints: { [Player]: { [string]: number } } = {}
+local legBase: { [Player]: number } = {}
+
+-- Books the points since the current leg began to the station the player is on.
+local function bookLeg(player: Player, total: number)
+	local legs = legPoints[player] or {}
+	legPoints[player] = legs
+	local station = tostring(player:GetAttribute("Station") or Night.stations[1])
+	legs[station] = (legs[station] or 0) + total - (legBase[player] or 0)
+	legBase[player] = total
+end
 
 local function tempoFor(player: Player, nightBpm: number): number
 	local until_ = slowUntil[player]
 	return if until_ and os.clock() < until_ then Night.firstNightBpm else nightBpm
 end
 Players.PlayerRemoving:Connect(function(player)
+	-- Left between nights (Dawn results or Dusk pick): value = nights finished this session.
+	if ReplicatedStorage:GetAttribute("Phase") ~= "Night" then
+		Analytics.event(player, "LeftBetweenNights", sessionNights[player] or 0)
+	end
 	sessionNights[player] = nil
 	slowUntil[player] = nil
+	legPoints[player] = nil
+	legBase[player] = nil
 end)
 local nightStart = 0
 
@@ -125,6 +144,7 @@ local function record(player: Player, lasted: string?, progress: number)
 	if score then
 		Data.recordStats(player, { combo = score.best })
 	end
+	bookLeg(player, if score then score.points else 0)
 	results[player] = {
 		userId = player.UserId,
 		name = player.DisplayName,
@@ -134,6 +154,7 @@ local function record(player: Player, lasted: string?, progress: number)
 		progress = progress,
 		party = 0,
 		station = tostring(player:GetAttribute("Station") or "Basketball"),
+		legs = legPoints[player] or {},
 	}
 	-- The give-in screen shows these straight away; the full ranking comes at Dawn.
 	player:SetAttribute("NightPoints", results[player].points)
@@ -176,7 +197,12 @@ end
 local function startTraining(player: Player)
 	Analytics.step(player, "Training")
 	player:SetAttribute("Team", "Trainer")
-	-- Roaming since Dusk: now to the picked station's spot, held there.
+	-- The circuit leg the night is on (a mid-night joiner starts where everyone is).
+	local leg = Night.leg(os.clock() - nightStart)
+	player:SetAttribute("Station", Night.stations[leg])
+	player:SetAttribute("RunTo", nil)
+	legPoints[player], legBase[player] = {}, 0
+	-- Roaming since Dusk: now to the station's spot, held there.
 	Homes.placeOnSpot(player)
 	setMovement(player, false)
 	Focus.begin(player, os.clock())
@@ -286,9 +312,45 @@ local function trainersLeft(): number
 	return count
 end
 
+-- The run to the next circuit station: practice pauses (score and combo kept), trainers are
+-- free to move, and partiers can tag them on the way.
+local function beginRun(leg: number)
+	for _, player in Players:GetPlayers() do
+		if Focus.isTrainer(player) and Rhythm.isActive(player) then
+			bookLeg(player, Rhythm.pause(player))
+			player:SetAttribute("RunTo", Night.stations[leg])
+			setMovement(player, true)
+		end
+	end
+end
+
+local function endRun(leg: number)
+	for _, player in Players:GetPlayers() do
+		local running = player:GetAttribute("RunTo") ~= nil
+		player:SetAttribute("RunTo", nil) -- also for anyone who gave in on the way
+		if running and Focus.isTrainer(player) then
+			player:SetAttribute("Station", Night.stations[leg])
+			Homes.placeOnSpot(player) -- ponytail: snaps there, wherever they ran to
+			setMovement(player, false)
+			Rhythm.start(player, tempoFor(player, Night.bpm(progressNow())), 1.5)
+		end
+	end
+end
+
 local function runNight()
 	table.clear(results)
 	nightStart = os.clock()
+	Rhythm.rush = false
+	ReplicatedStorage:SetAttribute("Rush", false)
+	for leg = 2, #Night.legStarts do
+		local start = Night.legStarts[leg]
+		task.delay(start - Night.runTime, beginRun, leg)
+		task.delay(start, endRun, leg)
+	end
+	task.delay(Night.nightTime - Night.rushTime, function()
+		Rhythm.rush = true
+		ReplicatedStorage:SetAttribute("Rush", true)
+	end)
 	setPhase("Night", Night.nightTime)
 	for _, player in Players:GetPlayers() do
 		Party.reset(player)
@@ -305,6 +367,7 @@ local function runNight()
 	Npcs.beginNight()
 	local bpm = Night.bpm(0)
 	local hadTrainers, allIn = false, false
+	local streetTotal = 0
 	while os.clock() - nightStart < Night.nightTime do
 		local progress = progressNow()
 		ReplicatedStorage:SetAttribute("NightClock", Night.clockText(progress))
@@ -328,6 +391,10 @@ local function runNight()
 		Npcs.tick(progress, Night.clockText(progress), bpm)
 		-- The last few trainers glow for everyone (only meaningful with more players than that).
 		local left = trainersLeft()
+		-- The street's race, on every HUD: "5/8" still locked in, NPC trainers included.
+		local street = left + Npcs.trainersLeft()
+		streetTotal = math.max(streetTotal, street)
+		ReplicatedStorage:SetAttribute("LockedIn", `{street}/{streetTotal}`)
 		for _, player in Players:GetPlayers() do
 			setLockedIn(
 				player,
@@ -352,6 +419,9 @@ local function runNight()
 		task.wait(1)
 	end
 	ReplicatedStorage:SetAttribute("NightClock", Night.clockText(1))
+	Rhythm.rush = false
+	ReplicatedStorage:SetAttribute("Rush", false)
+	ReplicatedStorage:SetAttribute("LockedIn", nil)
 	local ended = math.min(1, progressNow())
 	Npcs.finish(ended, Night.clockText(ended))
 	for _, player in Players:GetPlayers() do
@@ -361,6 +431,11 @@ local function runNight()
 			record(player, nil, 1)
 		end
 	end
+end
+
+local BONUSES = {}
+for name, info in Night.stationInfo do
+	BONUSES[name] = info.bonus
 end
 
 local function sortedResults(): { Result }
@@ -445,9 +520,8 @@ function Round.run()
 				local rewardPlace = if player:GetAttribute("UsedSecondWind") == true
 					then math.max(place, 2)
 					else place
-				local info = Night.stationInfo[result.station] or Night.stationInfo.Basketball
 				local hp = Progress.nightReward(
-					Progress.stationPoints(result.points, info.bonus),
+					Progress.circuitPoints(result.legs, BONUSES),
 					result.party,
 					rewardPlace,
 					playing(), -- placement bonuses count real players in the night only
@@ -465,6 +539,9 @@ function Round.run()
 				local nights = (sessionNights[player] or 0) + 1
 				sessionNights[player] = nights
 				player:SetAttribute("SessionNights", nights)
+				if nights == 2 or nights == 3 then
+					Analytics.step(player, `Night{nights}`)
+				end
 				if nights == 2 then
 					hp *= 2
 					result.secondNight = true
@@ -482,11 +559,13 @@ function Round.run()
 				})
 				Data.bankPlaytime(player)
 				result.levelBefore, result.levelAfter, result.earned, result.boosted =
-					Data.creditNight(player, hp, result.station, result.points)
+					Data.creditNight(player, hp, result.station, result.legs)
 				QuestService.night(player, result)
-				local hat = Night.stationHats[result.station]
-				if hat and (result.levelAfter or 0) >= Night.hatLevel then
-					task.spawn(grantItem, player, hat, `{result.station} hat`)
+				for station in result.legs do
+					local hat = Night.stationHats[station]
+					if hat and (tonumber(player:GetAttribute(`Lv_{station}`)) or 0) >= Night.hatLevel then
+						task.spawn(grantItem, player, hat, `{station} hat`)
+					end
 				end
 				if christmas and result.lasted == nil then
 					task.spawn(grantItem, player, "hat_santa", "Santa Hat")

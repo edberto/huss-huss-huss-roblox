@@ -79,6 +79,7 @@ function NightScreens.start()
 		Gym = { art = "113372981054456", top = "50C3FF", bottom = "1E6ED2", pips = 2 },
 		Burgers = { art = "107620291266706", top = "FF6464", bottom = "C81E3C", pips = 3 },
 	}
+	local SPOTS = { Basketball = "DRIVEWAY", Gym = "GARAGE", Burgers = "KITCHEN" }
 	local cards = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
@@ -307,7 +308,7 @@ function NightScreens.start()
 			),
 			label({
 				Size = UDim2.fromScale(1, 1),
-				Text = "✓ SELECTED",
+				Text = `{i} · {SPOTS[name]}`,
 				TextColor3 = C.navy,
 				ZIndex = 4,
 			}, {
@@ -339,7 +340,7 @@ function NightScreens.start()
 		cardParts[name] =
 			{ card = card, stroke = stroke, glow = glow, badge = badge, scale = scale }
 	end
-	-- The picked card lifts, glows and gets the SELECTED badge; the others sit back a little.
+	-- The cards light up with their circuit order (1 · DRIVEWAY …) unless the player skips to party.
 	-- Skip practice, just party: a Party Ticket (or the Party Animal pass) sends you straight to
 	-- the party when night falls. Without either, it offers the pass.
 	local skip = make("TextButton", {
@@ -505,11 +506,10 @@ function NightScreens.start()
 	refreshModes()
 
 	local function refreshCards()
-		local picked = if player:GetAttribute("PartyTonight") == true
-			then nil
-			else player:GetAttribute("Station")
-		for name, parts in cardParts do
-			local on = name == picked
+		-- Every night runs the whole circuit: all three cards light up unless they're partying.
+		local training = player:GetAttribute("PartyTonight") ~= true
+		for _, parts in cardParts do
+			local on = training
 			parts.badge.Visible = on
 			parts.stroke.Color = if on then Color3.new(1, 1, 1) else C.navy
 			TweenService
@@ -1285,7 +1285,7 @@ function NightScreens.start()
 		while true do
 			local endsAt = ReplicatedStorage:GetAttribute("PhaseEnds")
 			if typeof(endsAt) == "number" then
-				duskTitle.Text = `DUSK · PICK YOUR PRACTICE · {Ui.countdown(endsAt)}`
+				duskTitle.Text = `DUSK · TONIGHT'S CIRCUIT · {Ui.countdown(endsAt)}`
 				nextNight.Text = `NEXT NIGHT IN {Ui.countdown(endsAt)}`
 			end
 			task.wait(0.5)

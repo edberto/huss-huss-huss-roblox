@@ -15,8 +15,30 @@ Night.clockEndMinutes = 30 * 60
 -- One BPM per quarter of the night: the beat gets faster towards dawn.
 Night.bpmSteps = table.freeze({ 100, 108, 116, 124 })
 
--- Practice stations, in picker order. Every home has all of them.
+-- Practice stations, in circuit order (easiest rhythm first). Every home has all of them.
 Night.stations = table.freeze({ "Basketball", "Gym", "Burgers" })
+
+-- The night circuit: every trainer practises each station in order, with a short run between
+-- them (players disliked a whole night on one spot). legStarts = seconds into the night each
+-- station starts; the run takes the runTime before it. The last rushTime pays double.
+Night.legStarts = table.freeze({ 0, 30, 60 })
+Night.runTime = 4
+Night.rushTime = 15
+
+-- Which leg the night is on `elapsed` seconds in, and whether it's the run to it.
+function Night.leg(elapsed: number): (number, boolean)
+	for i = #Night.legStarts, 2, -1 do
+		local start = Night.legStarts[i]
+		if elapsed >= start - Night.runTime then
+			return i, elapsed < start
+		end
+	end
+	return 1, false
+end
+
+function Night.isRush(elapsed: number): boolean
+	return elapsed >= Night.nightTime - Night.rushTime
+end
 -- Each station's rhythm (BeatClock.Pattern) and difficulty; harder stations pay more Huss.
 Night.stationInfo = table.freeze({
 	-- `difficulty` names the rhythm (not Easy/Medium/Hard: those are the modes now).
@@ -97,6 +119,9 @@ Night.tag = table.freeze({
 	immune = 2, -- seconds a tagged (or blocked) trainer can't be tagged again
 	shieldCombo = 8,
 })
+-- HUSS! shockwave: every shockwave.combo hits in a row, the trainer blasts partiers within range
+-- away (they can't tag for `stun` seconds) and earns `points` for each one hit.
+Night.shockwave = table.freeze({ combo = 16, range = 16, stun = 3, points = 10 })
 Night.giveInBonus = 50 -- party points for the partier who last tempted a trainer who gives in
 Night.lockedInCount = 3 -- the last trainers standing glow for everyone
 

@@ -4,7 +4,9 @@
 -- Party points go to the player's "PartyPoints" attribute and count at Dawn.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Night = require(ReplicatedStorage.Shared.Night)
 local Data = require(script.Parent.Data)
@@ -228,6 +230,53 @@ local function tagCheck()
 				end
 			end
 		end
+	end
+end
+
+-- HUSS! shockwave (Night.shockwave): a ring bursts from the trainer; partiers in range are
+-- knocked back (their own client pushes them, it owns their character) and can't tag a moment.
+local function ring(at: Vector3)
+	local part = Instance.new("Part")
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+	part.Shape = Enum.PartType.Cylinder
+	part.Material = Enum.Material.Neon
+	part.Color = Color3.fromHex("FF2E93")
+	part.Size = Vector3.new(0.4, 4, 4)
+	part.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90))
+	part.Parent = workspace
+	TweenService:Create(part, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.4, Night.shockwave.range * 2, Night.shockwave.range * 2),
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(part, 0.6)
+end
+
+function Party.shockwave(trainer: Player)
+	local from = root(trainer)
+	if not from or ReplicatedStorage:GetAttribute("Phase") ~= "Night" then
+		return
+	end
+	ring(from.Position - Vector3.new(0, 2.5, 0))
+	local hit = 0
+	for _, partier in Players:GetPlayers() do
+		local to = root(partier)
+		if
+			to
+			and partier:GetAttribute("Team") == "Partier"
+			and (to.Position - from.Position).Magnitude <= Night.shockwave.range
+		then
+			hit += 1
+			tagReady[partier] = math.max(tagReady[partier] or 0, os.clock() + Night.shockwave.stun)
+			effectEvent:FireClient(partier, "Blasted", Night.shockwave.stun, from.Position)
+		end
+	end
+	Rhythm.bonus(trainer, hit * Night.shockwave.points)
+	effectEvent:FireClient(trainer, "Shockwave", hit)
+end
+
+Rhythm.onCombo = function(player: Player, combo: number)
+	if combo % Night.shockwave.combo == 0 then
+		Party.shockwave(player)
 	end
 end
 

@@ -377,8 +377,27 @@ function PartyClient.start()
 	end
 
 	local speakerUntil = 0
-	effectEvent.OnClientEvent:Connect(function(ability: string, duration: number)
-		if ability == "Tagged" then
+	effectEvent.OnClientEvent:Connect(function(ability: string, duration: number, extra: any)
+		if ability == "Shockwave" then
+			tagFlash(
+				if extra > 0
+					then `HUSS! BLASTED {extra} +{extra * Night.shockwave.points}`
+					else `HUSS! {Night.shockwave.combo} IN A ROW`,
+				C.pink
+			)
+			StationFx.play("huss6")
+		elseif ability == "Blasted" then
+			-- We own our character, so the knockback is ours to apply.
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and typeof(extra) == "Vector3" then
+				local away = (root.Position - extra) * Vector3.new(1, 0, 1)
+				local dir = if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis
+				root.AssemblyLinearVelocity = dir * 70 + Vector3.new(0, 35, 0)
+			end
+			tagFlash(`BLASTED! NO TAGS FOR {duration}s`, C.pink)
+			StationFx.play("thud")
+		elseif ability == "Tagged" then
 			-- The first tag also says how to stop the next one.
 			tagFlash(
 				if toldShield

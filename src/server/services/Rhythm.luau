@@ -35,11 +35,26 @@ Rhythm.settleDelay = 0.35
 Rhythm.maxCalibration = 0.3 -- seconds, either way
 
 local sessions: { [Player]: Session } = {}
+-- Between circuit legs: the score (and combo) waiting for the next leg's Rhythm.start.
+local paused: { [Player]: Score.State } = {}
+-- Dawn Rush: every hit pays double (Round sets it for the last Night.rushTime).
+Rhythm.rush = false
 
 -- Called with every judged tap; the night cycle uses it to drain focus on misses.
 function Rhythm.onGrade(_player: Player, _grade: BeatClock.Grade) end
 -- Called once per beat the player didn't tap at all.
 function Rhythm.onSkip(_player: Player) end
+-- Called after every hit that grows the combo (Party: the HUSS! shockwave).
+function Rhythm.onCombo(_player: Player, _combo: number) end
+
+-- Adds points to a practising (or paused) player's score.
+function Rhythm.bonus(player: Player, points: number)
+	local session = sessions[player]
+	local score = if session then session.score else paused[player]
+	if score then
+		score.points += points
+	end
+end
 
 local remotes = Instance.new("Folder")
 remotes.Name = "RhythmRemotes"
@@ -117,9 +132,10 @@ function Rhythm.start(player: Player, bpm: number, leadIn: number?, startAt: num
 		lastBeat = -1,
 		tapped = {},
 		settled = -1,
-		-- A tempo change starts a new segment but keeps the score and combo.
-		score = if previous then previous.score else Score.new(),
+		-- A tempo change or the next circuit leg starts a new segment but keeps score and combo.
+		score = if previous then previous.score else paused[player] or Score.new(),
 	}
+	paused[player] = nil
 	-- The client reads the segment from attributes, so it can't miss it while loading.
 	player:SetAttribute("BeatBpm", bpm)
 	player:SetAttribute("BeatStart", startTime)
@@ -164,20 +180,31 @@ end
 -- The player's current streak (0 when not practising).
 function Rhythm.combo(player: Player): number
 	local session = sessions[player]
-	return if session then session.score.combo else 0
+	local score = if session then session.score else paused[player] -- kept on the run
+	return if score then score.combo else 0
+end
+
+-- Ends the segment (a run between legs) but keeps the score for the next Rhythm.start.
+-- Returns the points so far.
+function Rhythm.pause(player: Player): number
+	local session = sessions[player]
+	local score = Rhythm.stop(player)
+	if session and score then
+		paused[player] = score
+	end
+	return if score then score.points else 0
 end
 
 function Rhythm.stop(player: Player): Score.State?
 	local session = sessions[player]
 	sessions[player] = nil
+	local held = paused[player]
+	paused[player] = nil
 	player:SetAttribute("BeatStart", nil)
 	player:SetAttribute("BeatBpm", nil)
 	player:SetAttribute("BeatNextStart", nil)
 	player:SetAttribute("BeatNextBpm", nil)
-	if session then
-		return session.score
-	end
-	return nil
+	return if session then session.score else held
 end
 
 tapEvent.OnServerEvent:Connect(function(player: Player, tapTime: unknown)
@@ -216,7 +243,12 @@ tapEvent.OnServerEvent:Connect(function(player: Player, tapTime: unknown)
 	local grade = BeatClock.grade(offset)
 	local skill = BeatClock.isSkillBeat(beat, session.pattern)
 	local earned
+	local comboBefore = session.score.combo
 	session.score, earned = Score.apply(session.score, grade, skill)
+	if Rhythm.rush and earned > 0 then
+		session.score.points += earned
+		earned *= 2
+	end
 	resultEvent:FireClient(
 		player,
 		beat,
@@ -228,6 +260,9 @@ tapEvent.OnServerEvent:Connect(function(player: Player, tapTime: unknown)
 	)
 	broadcast(player, grade, skill)
 	Rhythm.onGrade(player, grade)
+	if session.score.combo > comboBefore then
+		Rhythm.onCombo(player, session.score.combo)
+	end
 	if grade == "Perfect" then
 		QuestService.add(player, "perfects", 1)
 	end
@@ -266,6 +301,7 @@ end)
 
 Players.PlayerRemoving:Connect(function(player)
 	sessions[player] = nil
+	paused[player] = nil
 end)
 
 return Rhythm
