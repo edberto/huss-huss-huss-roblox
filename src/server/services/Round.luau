@@ -30,6 +30,7 @@ export type Result = {
 	party: number, -- party points earned as a partier
 	station: string, -- the last circuit station reached
 	legs: { [string]: number }, -- points per circuit station
+	npc: boolean?,
 	earned: number?, -- Huss Points credited at Dawn
 	levelBefore: number?,
 	levelAfter: number?,
@@ -500,7 +501,8 @@ function Round.run()
 	end)
 
 	local nightCount = 0
-	while true do
+	-- One Dusk → Night → Dawn. pcall below: a bug in one night must not freeze the server forever.
+	local function cycle()
 		nightCount += 1
 		-- Christmas Eve party (Night.christmasEvery): the server's first night, then every Nth.
 		christmas = os.time() < Night.christmasEnds and nightCount % Night.christmasEvery == 1
@@ -535,7 +537,8 @@ function Round.run()
 		-- Pay everyone: points, party points and placement bonuses become saved Huss Points,
 		-- and the night's points become XP for the station they practised.
 		for place, result in ranking do
-			local player = Players:GetPlayerByUserId(result.userId)
+			-- NPC rows have negative ids, and so do Studio test players (Player1 = -1): skip NPCs.
+			local player = if result.npc then nil else Players:GetPlayerByUserId(result.userId)
 			if player then
 				-- Second Wind users can't win the last-trainer-standing bonus (design doc).
 				local rewardPlace = if player:GetAttribute("UsedSecondWind") == true
@@ -603,6 +606,14 @@ function Round.run()
 		end
 		Leaderboards.dawnFireworks()
 		task.wait(Night.dawnTime)
+	end
+
+	while true do
+		local ok, err = pcall(cycle)
+		if not ok then
+			warn(`[Huss] night cycle failed, starting the next Dusk: {err}`)
+			task.wait(1)
+		end
 	end
 end
 
