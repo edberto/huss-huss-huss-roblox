@@ -67,11 +67,19 @@ function NightScreens.start()
 		Size = UDim2.fromScale(0.5, 0.08),
 		Parent = dusk,
 	}, "3C2878", "1E1446")
-	-- Half the screen wide, but never under Roblox's top-left buttons (phones).
+	-- Half the screen wide, but never under Roblox's top-left buttons (phones). Tablets (4:3-ish)
+	-- get a narrower title and card row: the side menu goes two columns wide there and the
+	-- quests pill sits top right, and both ran under them.
+	local cards: Frame
 	Ui.onResize(function()
-		local width = workspace.CurrentCamera.ViewportSize.X
-		local room = 2 * (width / 2 - Ui.topInsetRight() - 8)
-		duskBar.Size = UDim2.new(0, math.min(width * 0.5, room), 0.08, 0)
+		local size = workspace.CurrentCamera.ViewportSize
+		local tablet = size.X / size.Y < 1.6
+		local room = 2 * (size.X / 2 - Ui.topInsetRight() - 8)
+		duskBar.Size =
+			UDim2.new(0, math.min(size.X * (if tablet then 0.42 else 0.5), room), 0.08, 0)
+		if cards then
+			cards.Size = UDim2.fromScale(if tablet then 0.56 else 0.62, 0.46)
+		end
 	end)
 	-- Station cards: art, difficulty colour (green / blue / red), bonus chip and a 3-pip meter.
 	local STYLE = {
@@ -80,11 +88,16 @@ function NightScreens.start()
 		Burgers = { art = "107620291266706", top = "FF6464", bottom = "C81E3C", pips = 3 },
 	}
 	local SPOTS = { Basketball = "DRIVEWAY", Gym = "GARAGE", Burgers = "KITCHEN" }
-	local cards = make("Frame", {
+	cards = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
 		Position = UDim2.fromScale(0.5, 0.49),
-		Size = UDim2.fromScale(0.62, 0.46),
+		Size = UDim2.fromScale(
+			if workspace.CurrentCamera.ViewportSize.X / workspace.CurrentCamera.ViewportSize.Y < 1.6
+				then 0.56
+				else 0.62,
+			0.46
+		),
 		Parent = dusk,
 	}, {
 		make("Configuration", { Name = "QuestCardAvoid" }), -- QuestClient folds its card off it
@@ -678,7 +691,7 @@ function NightScreens.start()
 	local allInScale = make("UIScale", { Parent = allIn })
 	local allInShown = 0 -- bumped per showing, so an older hide timer can't cut a newer one short
 	local allInPending = false -- AllIn arrived while your own gave-in screen is up: show it after
-	local function popBanner(title: string, sub: string)
+	local function popBanner(title: string, sub: string, seconds: number?)
 		allInShown += 1
 		local shown = allInShown
 		allIn.Text = title
@@ -688,7 +701,7 @@ function NightScreens.start()
 		allIn.Visible = true
 		TweenService:Create(allInScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 })
 			:Play()
-		task.delay(4.5, function()
+		task.delay(seconds or 4.5, function()
 			if allInShown == shown then
 				allIn.Visible = false
 			end
@@ -1066,12 +1079,21 @@ function NightScreens.start()
 			if result.userId == player.UserId then
 				mine = result
 				if result.lasted == nil then -- resisted the party all night: the win
+					-- The banner gets the screen to itself, then the results card comes up (it
+					-- used to sit right on top of the card's rows and Huss).
 					popBanner(
 						"YOU LASTED UNTIL DAWN!",
 						if result.firstDawn
 							then `+{Night.firstDawnBonus} HUSS FIRST-NIGHT BONUS`
-							else "LOCKED IN ALL NIGHT"
+							else "LOCKED IN ALL NIGHT",
+						2.5
 					)
+					setResultsOpen(false)
+					task.delay(2.5, function()
+						if ReplicatedStorage:GetAttribute("Phase") == "Dawn" then
+							setResultsOpen(true)
+						end
+					end)
 				end
 			end
 			if i <= 5 then

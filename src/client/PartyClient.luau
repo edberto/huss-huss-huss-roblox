@@ -351,10 +351,11 @@ function PartyClient.start()
 		make("UIPadding", { PaddingTop = UDim.new(0.15, 0), PaddingBottom = UDim.new(0.15, 0) }),
 	})
 
-	-- Tag feedback (server Party: Night.tag), for both sides of a tag.
+	-- Tag feedback (server Party: Night.tag), for both sides of a tag. Lower middle: the top is
+	-- where temptation prompts, the LOCKED IN line and the run banner live.
 	local tagWord = Ui.shout({
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.2),
+		Position = UDim2.fromScale(0.5, 0.64),
 		Size = UDim2.fromScale(0.5, 0.08),
 		Text = "",
 		Thickness = 4,
