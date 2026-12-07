@@ -34,7 +34,8 @@ function Circuit.start()
 		Visible = false,
 		Parent = gui,
 	})
-	local runText = Ui.shout({ Size = UDim2.fromScale(1, 0.55), Text = "", TextColor3 = GOLD, Parent = run })
+	local runText =
+		Ui.shout({ Size = UDim2.fromScale(1, 0.55), Text = "", TextColor3 = GOLD, Parent = run })
 	Ui.shout({
 		Position = UDim2.fromScale(0, 0.58),
 		Size = UDim2.fromScale(1, 0.2),

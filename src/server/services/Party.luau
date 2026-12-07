@@ -244,10 +244,12 @@ local function ring(at: Vector3)
 	part.Size = Vector3.new(0.4, 4, 4)
 	part.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90))
 	part.Parent = workspace
-	TweenService:Create(part, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.4, Night.shockwave.range * 2, Night.shockwave.range * 2),
-		Transparency = 1,
-	}):Play()
+	TweenService
+		:Create(part, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = Vector3.new(0.4, Night.shockwave.range * 2, Night.shockwave.range * 2),
+			Transparency = 1,
+		})
+		:Play()
 	Debris:AddItem(part, 0.6)
 end
 

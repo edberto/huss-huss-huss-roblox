@@ -130,8 +130,8 @@ function Cinematics.start(updateCamera: () -> ())
 			task.spawn(nightFalls)
 		end
 	end)
-	local remotes = ReplicatedStorage:WaitForChild("RhythmRemotes")
-	;(remotes:WaitForChild("NightResults") :: RemoteEvent).OnClientEvent:Connect(function(results)
+	local remotes = ReplicatedStorage:WaitForChild("RhythmRemotes");
+	(remotes:WaitForChild("NightResults") :: RemoteEvent).OnClientEvent:Connect(function(results)
 		task.spawn(dawn, results)
 	end)
 

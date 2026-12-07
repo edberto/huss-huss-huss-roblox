@@ -563,7 +563,11 @@ function Round.run()
 				QuestService.night(player, result)
 				for station in result.legs do
 					local hat = Night.stationHats[station]
-					if hat and (tonumber(player:GetAttribute(`Lv_{station}`)) or 0) >= Night.hatLevel then
+					if
+						hat
+						and (tonumber(player:GetAttribute(`Lv_{station}`)) or 0)
+							>= Night.hatLevel
+					then
 						task.spawn(grantItem, player, hat, `{station} hat`)
 					end
 				end
