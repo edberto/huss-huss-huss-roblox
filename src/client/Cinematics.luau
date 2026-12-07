@@ -115,10 +115,14 @@ function Cinematics.start(updateCamera: () -> ())
 		if typeof(podium) ~= "Vector3" then
 			return
 		end
-		task.wait(0.4) -- after the server has moved the character
+		-- After the server has moved the character: the camera module snaps behind a teleported
+		-- character, so frame it once that's done (and again in case the move arrived late).
 		local look = podium + Vector3.new(0, 2.5, 0)
-		camera.CameraType = Enum.CameraType.Custom
-		camera.CFrame = CFrame.lookAt(podium + Vector3.new(17, 7, 0), look)
+		for _, delay in { 0.8, 0.7 } do
+			task.wait(delay)
+			camera.CameraType = Enum.CameraType.Custom
+			camera.CFrame = CFrame.lookAt(podium + Vector3.new(17, 7, 0), look)
+		end
 	end
 
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
