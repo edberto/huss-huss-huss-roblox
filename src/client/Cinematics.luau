@@ -118,7 +118,7 @@ function Cinematics.start(updateCamera: () -> ())
 		-- After the server has moved the character: the camera module snaps behind a teleported
 		-- character, so frame it once that's done (and again in case the move arrived late).
 		task.wait(0.8)
-		Ui.aimCamera(CFrame.lookAt(podium + Vector3.new(17, 9, 0), podium + Vector3.new(0, 5, 0)))
+		Ui.aimCamera(CFrame.lookAt(podium + Vector3.new(18, 13, 0), podium + Vector3.new(0, 5, 0)))
 	end
 
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
