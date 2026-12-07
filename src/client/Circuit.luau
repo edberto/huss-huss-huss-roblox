@@ -178,9 +178,8 @@ function Circuit.start()
 			local camera = workspace.CurrentCamera
 			local flat = (route[1] - root.Position) * Vector3.new(1, 0, 1)
 			local dir = if flat.Magnitude > 0.1 then flat.Unit else -camera.CFrame.LookVector
-			camera.CFrame = CFrame.lookAt(
-				root.Position - dir * 12 + Vector3.new(0, 6, 0),
-				root.Position + dir * 10
+			Ui.aimCamera(
+				CFrame.lookAt(root.Position - dir * 12 + Vector3.new(0, 6, 0), root.Position + dir * 10)
 			)
 		end)
 	end

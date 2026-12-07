@@ -255,4 +255,15 @@ function Ui.bind(
 	end)
 end
 
+-- Points the following (Custom) camera. Setting CFrame while it follows is ignored: the camera
+-- module keeps its own angle, but it starts from whatever angle the camera has when it switches
+-- to Custom. So: hold it Scriptable for a frame at the new angle, then hand it back.
+function Ui.aimCamera(cframe: CFrame)
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = cframe
+	task.wait()
+	camera.CameraType = Enum.CameraType.Custom
+end
+
 return Ui
