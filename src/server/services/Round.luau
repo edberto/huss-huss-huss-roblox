@@ -66,9 +66,9 @@ end
 
 -- The top three real players stand on gold / silver / bronze blocks at Dawn, named overhead.
 local PODIUM_STEPS = {
-	{ height = 2.4, z = 0, color = Color3.fromHex("FFD246") },
-	{ height = 1.6, z = -4.4, color = Color3.fromHex("C8D2E6") },
-	{ height = 1, z = 4.4, color = Color3.fromHex("E68C50") },
+	{ height = 5, z = 0, color = Color3.fromHex("FFD246") },
+	{ height = 3.5, z = -4.4, color = Color3.fromHex("C8D2E6") },
+	{ height = 2.2, z = 4.4, color = Color3.fromHex("E68C50") },
 }
 local podium: Model? = nil
 local function clearPodium()
