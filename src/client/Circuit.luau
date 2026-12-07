@@ -1,8 +1,8 @@
 --!strict
 -- The night circuit on screen: while the server's "RunTo" is set, "RUN TO THE GARAGE!" with a
--- bar for the run, and the camera turned to face the next spot (a marker over it sat right
--- behind the player's own head from that view, so there is none); for the last Night.rushTime,
--- the DAWN RUSH banner (every hit pays double).
+-- bar for the run, a glowing path on the floor to the next spot and the camera turned along it
+-- (practice resumes as soon as they get there); for the last Night.rushTime, the DAWN RUSH
+-- banner (every hit pays double).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -57,10 +57,90 @@ function Circuit.start()
 		{ BackgroundColor3 = GOLD, Size = UDim2.fromScale(1, 1), Parent = barBack },
 		{ Ui.corner() }
 	)
+	-- A glowing line on the floor from the player to the next spot. The kitchen has no street
+	-- door: from the garage the way in is the doorway at the back of the dividing wall.
+	local pathParts: { Instance } = {}
+	local function clearPath()
+		for _, part in pathParts do
+			part:Destroy()
+		end
+		table.clear(pathParts)
+	end
+	local function routeTo(home: Model, to: string): { Vector3 }?
+		local spot = (home:FindFirstChild(`PracticeSpot_{to}`) or home:FindFirstChild("PracticeSpot")) :: BasePart?
+		if not spot then
+			return nil
+		end
+		local floor = spot.Position.Y - spot.Size.Y / 2 + 0.3
+		local function at(v: Vector3): Vector3
+			return Vector3.new(v.X, floor, v.Z)
+		end
+		local divider = home:FindFirstChild("Divider") :: BasePart?
+		local door = home:FindFirstChild("DividerHeader") :: BasePart?
+		local from = player:GetAttribute("Station")
+		if to == "Burgers" and from == "Gym" and divider and door then
+			local normal = divider.CFrame.RightVector * Vector3.new(1, 0, 1)
+			local gym = home:FindFirstChild("PracticeSpot_Gym") :: BasePart?
+			local side = if gym and (gym.Position - divider.Position):Dot(normal) < 0 then -1 else 1
+			return {
+				at(door.Position + normal * side * 2.5), -- garage side of the doorway
+				at(door.Position - normal * side * 4.5), -- kitchen side, clear of the counter
+				at(spot.Position),
+			}
+		end
+		return { at(spot.Position) }
+	end
+	local function drawPath(start: Vector3, route: { Vector3 })
+		clearPath()
+		local points = { Vector3.new(start.X, route[1].Y, start.Z) }
+		for _, point in route do
+			table.insert(points, point)
+		end
+		for i = 1, #points - 1 do
+			local a, b = points[i], points[i + 1]
+			local length = (b - a).Magnitude
+			if length > 0.1 then
+				local part = Ui.make("Part", {
+					Anchored = true,
+					CanCollide = false,
+					CanQuery = false,
+					CanTouch = false,
+					CastShadow = false,
+					Color = GOLD,
+					Material = Enum.Material.Neon,
+					Size = Vector3.new(0.8, 0.1, length),
+					CFrame = CFrame.lookAt((a + b) / 2, b),
+					Transparency = 0.25,
+					Parent = workspace,
+				})
+				table.insert(pathParts, part)
+			end
+		end
+		local last = points[#points]
+		table.insert(
+			pathParts,
+			Ui.make("Part", { -- a ring on the spot itself
+				Anchored = true,
+				CanCollide = false,
+				CanQuery = false,
+				CanTouch = false,
+				CastShadow = false,
+				Color = GOLD,
+				Material = Enum.Material.Neon,
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.1, 4, 4),
+				CFrame = CFrame.new(last) * CFrame.Angles(0, 0, math.rad(90)),
+				Transparency = 0.4,
+				Parent = workspace,
+			})
+		)
+	end
+
 	local function onRun()
 		local to = player:GetAttribute("RunTo")
 		run.Visible = typeof(to) == "string"
 		if typeof(to) ~= "string" then
+			clearPath()
 			return
 		end
 		runText.Text = `RUN TO THE {SPOTS[to] or string.upper(to)}!`
@@ -71,20 +151,21 @@ function Circuit.start()
 		}):Play()
 		local homes = workspace:FindFirstChild("Homes")
 		local home = homes and homes:FindFirstChild(tostring(player:GetAttribute("Home")))
-		local spot = home
-			and (home:FindFirstChild(`PracticeSpot_{to}`) or home:FindFirstChild("PracticeSpot"))
-		-- Turn the camera to face the next spot from behind the player, so they see where to go.
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if spot and root and spot:IsA("BasePart") then
-			task.defer(function() -- after the camera switches back to following the player
-				local camera = workspace.CurrentCamera
-				local flat = (spot.Position - root.Position) * Vector3.new(1, 0, 1)
-				local dir = if flat.Magnitude > 0.1 then flat.Unit else -camera.CFrame.LookVector
-				camera.CFrame =
-					CFrame.lookAt(root.Position - dir * 12 + Vector3.new(0, 6, 0), spot.Position)
-			end)
+		local route = home and routeTo(home :: Model, to)
+		if not route or not root then
+			return
 		end
+		drawPath(root.Position, route)
+		-- Camera behind the player, facing the first stretch of the path.
+		task.defer(function() -- after the camera switches back to following the player
+			local camera = workspace.CurrentCamera
+			local flat = (route[1] - root.Position) * Vector3.new(1, 0, 1)
+			local dir = if flat.Magnitude > 0.1 then flat.Unit else -camera.CFrame.LookVector
+			camera.CFrame =
+				CFrame.lookAt(root.Position - dir * 12 + Vector3.new(0, 6, 0), root.Position + dir * 10)
+		end)
 	end
 	player:GetAttributeChangedSignal("RunTo"):Connect(onRun)
 	onRun()

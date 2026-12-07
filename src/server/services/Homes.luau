@@ -56,6 +56,19 @@ function Homes.of(player: Player): Model?
 	return owners[player]
 end
 
+-- Within reach of a station's spot in their own home (the circuit run ends there).
+function Homes.atSpot(player: Player, station: string): boolean
+	local home = owners[player]
+	local spot = home
+		and (home:FindFirstChild(`PracticeSpot_{station}`) or home:FindFirstChild("PracticeSpot")) :: BasePart?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not spot or not root then
+		return false
+	end
+	local offset = root.Position - spot.Position
+	return math.abs(offset.Y) < 6 and (offset * Vector3.new(1, 0, 1)).Magnitude <= 3.5
+end
+
 -- outside = the driveway spot (Basketball's), whatever the station: used when not training.
 function Homes.placeOnSpot(player: Player, outside: boolean?)
 	local home = owners[player]

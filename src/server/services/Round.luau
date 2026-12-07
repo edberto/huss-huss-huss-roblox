@@ -315,6 +315,20 @@ end
 
 -- The run to the next circuit station: practice pauses (score and combo kept), trainers are
 -- free to move, and partiers can tag them on the way.
+-- Arrived (or out of time): practice picks up at the new station.
+local function finishRun(player: Player, leg: number)
+	if player:GetAttribute("RunTo") == nil then
+		return
+	end
+	player:SetAttribute("RunTo", nil)
+	if Focus.isTrainer(player) then
+		player:SetAttribute("Station", Night.stations[leg])
+		Homes.placeOnSpot(player) -- lines them up on the spot (and fetches anyone who got lost)
+		setMovement(player, false)
+		Rhythm.start(player, tempoFor(player, Night.bpm(progressNow())), 1.5)
+	end
+end
+
 local function beginRun(leg: number)
 	for _, player in Players:GetPlayers() do
 		if Focus.isTrainer(player) and Rhythm.isActive(player) then
@@ -323,18 +337,22 @@ local function beginRun(leg: number)
 			setMovement(player, true)
 		end
 	end
+	-- Whoever reaches the spot first starts practising first: running fast pays.
+	-- ponytail: trusts the client's position (it owns its character); a teleport saves ~2 s at most.
+	local ends = os.clock() + Night.runTime
+	while os.clock() < ends do
+		for _, player in Players:GetPlayers() do
+			if player:GetAttribute("RunTo") ~= nil and Homes.atSpot(player, Night.stations[leg]) then
+				finishRun(player, leg)
+			end
+		end
+		task.wait(0.1)
+	end
 end
 
 local function endRun(leg: number)
 	for _, player in Players:GetPlayers() do
-		local running = player:GetAttribute("RunTo") ~= nil
-		player:SetAttribute("RunTo", nil) -- also for anyone who gave in on the way
-		if running and Focus.isTrainer(player) then
-			player:SetAttribute("Station", Night.stations[leg])
-			Homes.placeOnSpot(player) -- ponytail: snaps there, wherever they ran to
-			setMovement(player, false)
-			Rhythm.start(player, tempoFor(player, Night.bpm(progressNow())), 1.5)
-		end
+		finishRun(player, leg)
 	end
 end
 
