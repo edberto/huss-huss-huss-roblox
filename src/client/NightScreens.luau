@@ -692,6 +692,9 @@ function NightScreens.start()
 	local allInScale = make("UIScale", { Parent = allIn })
 	local allInShown = 0 -- bumped per showing, so an older hide timer can't cut a newer one short
 	local allInPending = false -- AllIn arrived while your own gave-in screen is up: show it after
+	-- At Dawn a celebration banner gets the screen to itself and the results card waits (it sat
+	-- right on top of the card's rows). Set once the card exists, further down.
+	local holdResults: (seconds: number) -> () = function() end
 	local function popBanner(title: string, sub: string, seconds: number?)
 		allInShown += 1
 		local shown = allInShown
@@ -730,7 +733,10 @@ function NightScreens.start()
 	player:GetAttributeChangedSignal("Unlocked"):Connect(function()
 		local name = player:GetAttribute("Unlocked")
 		if typeof(name) == "string" then
-			task.delay(3, popBanner, "UNLOCKED!", `{string.upper(name)} · SHOP > HATS`)
+			task.delay(2.6, function() -- after a "YOU LASTED UNTIL DAWN!" banner
+				holdResults(2.5)
+				popBanner("UNLOCKED!", `{string.upper(name)} · SHOP > HATS`, 2.5)
+			end)
 		end
 	end)
 
@@ -916,6 +922,20 @@ function NightScreens.start()
 		showResults.Visible = not open
 		placeClose()
 	end
+	local held = 0 -- bumped per hold, so an older timer can't bring the card back early
+	holdResults = function(seconds: number)
+		if ReplicatedStorage:GetAttribute("Phase") ~= "Dawn" then
+			return
+		end
+		held += 1
+		local mine = held
+		setResultsOpen(false)
+		task.delay(seconds, function()
+			if held == mine and ReplicatedStorage:GetAttribute("Phase") == "Dawn" then
+				setResultsOpen(true)
+			end
+		end)
+	end
 	closeResults.Activated:Connect(function()
 		setResultsOpen(false)
 	end)
@@ -1080,8 +1100,7 @@ function NightScreens.start()
 			if result.userId == player.UserId then
 				mine = result
 				if result.lasted == nil then -- resisted the party all night: the win
-					-- The banner gets the screen to itself, then the results card comes up (it
-					-- used to sit right on top of the card's rows and Huss).
+					holdResults(2.5)
 					popBanner(
 						"YOU LASTED UNTIL DAWN!",
 						if result.firstDawn
@@ -1089,12 +1108,6 @@ function NightScreens.start()
 							else "LOCKED IN ALL NIGHT",
 						2.5
 					)
-					setResultsOpen(false)
-					task.delay(2.5, function()
-						if ReplicatedStorage:GetAttribute("Phase") == "Dawn" then
-							setResultsOpen(true)
-						end
-					end)
 				end
 			end
 			if i <= 5 then
