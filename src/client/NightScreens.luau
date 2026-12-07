@@ -553,6 +553,10 @@ function NightScreens.start()
 		Visible = false,
 		Parent = gui,
 	}, { corner(18), outline(5) })
+	-- RhythmClient hides its LOCKED IN · DAWN IN line under the prompt while it's up.
+	prompt:GetPropertyChangedSignal("Visible"):Connect(function()
+		player:SetAttribute("PromptUp", prompt.Visible)
+	end)
 	local promptText = label({
 		FontFace = Ui.display,
 		Position = UDim2.fromScale(0.06, 0.1),

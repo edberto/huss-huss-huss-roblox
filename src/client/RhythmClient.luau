@@ -185,7 +185,8 @@ function RhythmClient.start()
 		-- "5/8": trainers on the street still locked in (players and NPCs), out of the night's.
 		local locked = ReplicatedStorage:GetAttribute("LockedIn")
 		local still, total = string.match(tostring(locked), "^(%d+)/(%d+)$")
-		dawnIn.Visible = topBar.Visible
+		-- Hidden while a temptation prompt (NightScreens) covers that strip.
+		dawnIn.Visible = topBar.Visible and player:GetAttribute("PromptUp") ~= true
 		-- Partiers already see the time to dawn in their own status line.
 		local trainer = player:GetAttribute("Team") == "Trainer"
 		dawnIn.Text = (if still then `{still} OF {total} LOCKED IN` else "")
@@ -194,6 +195,7 @@ function RhythmClient.start()
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("NightClock"):Connect(refreshClock)
 	ReplicatedStorage:GetAttributeChangedSignal("LockedIn"):Connect(refreshClock)
+	player:GetAttributeChangedSignal("PromptUp"):Connect(refreshClock)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(refreshClock)
 	refreshClock()
 
