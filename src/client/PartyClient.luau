@@ -284,8 +284,6 @@ function PartyClient.start()
 		player:SetAttribute("FlyerUp", flyer.Visible)
 	end)
 	flyer.Activated:Connect(tossFlyer)
-	-- The run to the next circuit station needs a clear view.
-	player:GetAttributeChangedSignal("RunTo"):Connect(tossFlyer)
 	Ui.bind(flyer, { Enum.KeyCode.E }, { Enum.KeyCode.ButtonX }, tossFlyer)
 	-- Speaker: fake pink circles with closing rings, like real notes (RhythmClient), between
 	-- the real ones and at their own spots. Tapping them does nothing; tapping the real button
@@ -434,6 +432,17 @@ function PartyClient.start()
 				danceBorder.Visible = false
 				danceBanner.Visible = false
 			end)
+		end
+	end)
+
+	-- The run to the next circuit station needs a clear view: no leftover temptations.
+	player:GetAttributeChangedSignal("RunTo"):Connect(function()
+		if player:GetAttribute("RunTo") ~= nil then
+			tossFlyer()
+			speakerUntil = 0
+			fakeWarning.Visible = false
+			danceBorder.Visible = false
+			danceBanner.Visible = false
 		end
 	end)
 
