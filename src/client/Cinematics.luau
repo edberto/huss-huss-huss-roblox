@@ -121,7 +121,6 @@ function Cinematics.start(updateCamera: () -> ())
 		-- A held shot: the Custom camera would re-centre on the head and hide the steps' names
 		-- behind the bottom buttons. Walking, or the next phase, hands the camera back.
 		local phase = ReplicatedStorage:GetAttribute("Phase")
-		local camera = workspace.CurrentCamera
 		camera.CameraType = Enum.CameraType.Scriptable
 		local shot = CFrame.lookAt(podium + Vector3.new(20, 6, 0), podium + Vector3.new(0, 2, 0))
 		camera.CFrame = shot
