@@ -93,7 +93,8 @@ function NightScreens.start()
 		BackgroundTransparency = 1,
 		Position = UDim2.fromScale(0.5, 0.49),
 		Size = UDim2.fromScale(
-			if workspace.CurrentCamera.ViewportSize.X / workspace.CurrentCamera.ViewportSize.Y < 1.6
+			if workspace.CurrentCamera.ViewportSize.X / workspace.CurrentCamera.ViewportSize.Y
+					< 1.6
 				then 0.56
 				else 0.62,
 			0.46
