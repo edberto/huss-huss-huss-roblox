@@ -15,6 +15,9 @@ local Stats = require(ReplicatedStorage.Shared.Stats)
 local Data = require(script.Parent.Data)
 
 local TOP = 100
+-- Kept off every global board (the developer). Their saves are untouched; old board entries
+-- stay in the stores but are filtered out on read.
+local HIDDEN = { [7089502211] = true }
 local READ_EVERY = 10 -- seconds between category reads
 
 export type Entry = { id: number, name: string, value: number }
@@ -86,7 +89,7 @@ end
 local written: { [Player]: { [string]: number } } = {}
 function Leaderboards.write(player: Player)
 	local current = valuesFor(player)
-	if not current then
+	if not current or HIDDEN[player.UserId] then
 		return
 	end
 	local week = Stats.week(os.time())
@@ -124,7 +127,7 @@ local function localTop(key: string): { Entry }
 	local entries = {}
 	for _, player in Players:GetPlayers() do
 		local current = valuesFor(player)
-		if current then
+		if current and not HIDDEN[player.UserId] then
 			table.insert(
 				entries,
 				{ id = player.UserId, name = player.DisplayName, value = current[key] }
@@ -154,7 +157,9 @@ local function read(key: string)
 	local entries = {}
 	for _, item in page do
 		local id = tonumber(item.key) :: number
-		table.insert(entries, { id = id, name = names[id] or "Player", value = item.value })
+		if not HIDDEN[id] then
+			table.insert(entries, { id = id, name = names[id] or "Player", value = item.value })
+		end
 	end
 	publish(key, entries)
 end
