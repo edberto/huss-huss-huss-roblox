@@ -243,6 +243,7 @@ end)
 
 -- Focus hit 0: the player walks over to the party and plays as a partier until Dawn.
 Focus.onBroken = function(player: Player)
+	player:SetAttribute("RunTo", nil) -- gave in on the run
 	record(player, Night.clockText(progressNow()), progressNow())
 	Analytics.step(player, "NightOver")
 	Analytics.event(player, "GiveInProgress", math.floor(progressNow() * 100)) -- % of the night

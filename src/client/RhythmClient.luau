@@ -186,8 +186,11 @@ function RhythmClient.start()
 		local locked = ReplicatedStorage:GetAttribute("LockedIn")
 		local still, total = string.match(tostring(locked), "^(%d+)/(%d+)$")
 		dawnIn.Visible = topBar.Visible
-		dawnIn.Text = (if still then `{still} OF {total} LOCKED IN · ` else "")
-			.. string.format("DAWN IN %d:%02d", left // 60, left % 60)
+		-- Partiers already see the time to dawn in their own status line.
+		local trainer = player:GetAttribute("Team") == "Trainer"
+		dawnIn.Text = (if still then `{still} OF {total} LOCKED IN` else "")
+			.. (if still and trainer then " · " else "")
+			.. (if trainer then string.format("DAWN IN %d:%02d", left // 60, left % 60) else "")
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("NightClock"):Connect(refreshClock)
 	ReplicatedStorage:GetAttributeChangedSignal("LockedIn"):Connect(refreshClock)

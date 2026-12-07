@@ -128,6 +128,11 @@ end
 -- Called about once a second by the round; sends each trainer's next temptation when it's due.
 function Focus.tick(now: number, progress: number)
 	for player, state in states do
+		-- None on the run between circuit stations: there's no beat to hold on to.
+		if player:GetAttribute("RunTo") ~= nil then
+			state.nextTemptation = math.max(state.nextTemptation, now + 2)
+			continue
+		end
 		if now < state.nextTemptation then
 			continue
 		end

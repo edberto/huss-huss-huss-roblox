@@ -111,6 +111,7 @@ function Party.apply(
 		not spec
 		or not Focus.isTrainer(trainer)
 		or ReplicatedStorage:GetAttribute("Phase") ~= "Night"
+		or trainer:GetAttribute("RunTo") ~= nil -- on the run only tags count
 	then
 		return false
 	end

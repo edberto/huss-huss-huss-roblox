@@ -29,7 +29,7 @@ function Circuit.start()
 	local run = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.5, 0.36),
+		Position = UDim2.fromScale(0.5, 0.64), -- clear of the temptation prompts at the top
 		Size = UDim2.fromScale(0.6, 0.16),
 		Visible = false,
 		Parent = gui,

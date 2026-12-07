@@ -379,9 +379,10 @@ function PartyClient.start()
 	local speakerUntil = 0
 	effectEvent.OnClientEvent:Connect(function(ability: string, duration: number, extra: any)
 		if ability == "Shockwave" then
+			local hit = tonumber(duration) or 0 -- the server sends the partiers hit as the duration
 			tagFlash(
-				if extra > 0
-					then `HUSS! BLASTED {extra} +{extra * Night.shockwave.points}`
+				if hit > 0
+					then `HUSS! BLASTED {hit} +{hit * Night.shockwave.points}`
 					else `HUSS! {Night.shockwave.combo} IN A ROW`,
 				C.pink
 			)
