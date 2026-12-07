@@ -244,7 +244,7 @@ function Npcs.results(): { any }
 	local rows = {}
 	for i, npc in npcs do
 		table.insert(rows, {
-			userId = -i,
+			userId = -1000 - i, -- clear of Studio test players (Player1 = -1, Player2 = -2)
 			name = npc.name,
 			points = math.floor(npc.points),
 			perfects = 0,
