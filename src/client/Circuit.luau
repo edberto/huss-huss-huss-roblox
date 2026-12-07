@@ -73,7 +73,12 @@ function Circuit.start()
 		if not spot then
 			return nil
 		end
-		local floor = spot.Position.Y - spot.Size.Y / 2 + 0.3
+		-- The spot floats above the floor: find the floor under it (characters ignored).
+		local params = RaycastParams.new()
+		params.RespectCanCollide = true
+		params.FilterDescendantsInstances = { player.Character :: Instance }
+		local below = workspace:Raycast(spot.Position, Vector3.new(0, -12, 0), params)
+		local floor = (if below then below.Position.Y else spot.Position.Y - 2.5) + 0.15
 		local function at(v: Vector3): Vector3
 			return Vector3.new(v.X, floor, v.Z)
 		end
