@@ -344,13 +344,9 @@ function NightScreens.start()
 			pickEvent:FireServer(name)
 			task.delay(0.5, setPickerOpen, false) -- picked: fold away and let them roam
 		end
+		-- No 1/2/3 key binds any more: every night runs all three, so a key hint read as "pick one".
+		-- A click still means "practise tonight" (it cancels Skip Practice).
 		card.Activated:Connect(pick)
-		Ui.bind(
-			card,
-			{ ({ Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three })[i] },
-			{ ({ Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadRight })[i] },
-			pick
-		)
 		cardParts[name] =
 			{ card = card, stroke = stroke, glow = glow, badge = badge, scale = scale }
 	end
