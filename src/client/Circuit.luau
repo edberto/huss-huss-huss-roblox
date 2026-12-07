@@ -160,7 +160,12 @@ function Circuit.start()
 			return
 		end
 		drawPath(root.Position, route)
-		-- Camera behind the player, facing the first stretch of the path.
+		-- Out on the driveway: camera behind the player, facing the path. Indoors (garage to
+		-- kitchen) the camera stays where the practice view left it, looking into the garage at the
+		-- doorway: pulled back 12 studs it ended up inside a wall.
+		if #route > 1 then
+			return
+		end
 		task.defer(function() -- after the camera switches back to following the player
 			local camera = workspace.CurrentCamera
 			local flat = (route[1] - root.Position) * Vector3.new(1, 0, 1)
