@@ -62,8 +62,6 @@ function Circuit.start()
 		Enabled = false,
 		Size = UDim2.fromOffset(140, 56),
 		StudsOffset = Vector3.new(0, 3, 0),
-		ResetOnSpawn = false,
-		Parent = gui.Parent, -- a BillboardGui inside a ScreenGui never draws
 	}, { Ui.shout({ Size = UDim2.fromScale(1, 1), Text = "▼ HERE", TextColor3 = GOLD }) })
 
 	local function onRun()
@@ -83,7 +81,8 @@ function Circuit.start()
 		local home = homes and homes:FindFirstChild(tostring(player:GetAttribute("Home")))
 		local spot = home
 			and (home:FindFirstChild(`PracticeSpot_{to}`) or home:FindFirstChild("PracticeSpot"))
-		marker.Adornee = spot :: any
+		-- Parented to the spot itself (client-side only): under PlayerGui it never drew.
+		marker.Parent = spot
 		marker.Enabled = spot ~= nil
 		-- Turn the camera to face the next spot from behind the player, so they see where to go.
 		local character = player.Character
