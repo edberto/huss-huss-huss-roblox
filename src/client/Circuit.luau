@@ -1,7 +1,8 @@
 --!strict
 -- The night circuit on screen: while the server's "RunTo" is set, "RUN TO THE GARAGE!" with a
--- bar for the run and a marker over the next spot; for the last Night.rushTime, the DAWN RUSH
--- banner (every hit pays double).
+-- bar for the run, and the camera turned to face the next spot (a marker over it sat right
+-- behind the player's own head from that view, so there is none); for the last Night.rushTime,
+-- the DAWN RUSH banner (every hit pays double).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -56,19 +57,10 @@ function Circuit.start()
 		{ BackgroundColor3 = GOLD, Size = UDim2.fromScale(1, 1), Parent = barBack },
 		{ Ui.corner() }
 	)
-	-- Over the next spot, seen through walls.
-	local marker = Ui.make("BillboardGui", {
-		AlwaysOnTop = true,
-		Enabled = false,
-		Size = UDim2.fromOffset(140, 56),
-		StudsOffset = Vector3.new(0, 3, 0),
-	}, { Ui.shout({ Size = UDim2.fromScale(1, 1), Text = "▼ HERE", TextColor3 = GOLD }) })
-
 	local function onRun()
 		local to = player:GetAttribute("RunTo")
 		run.Visible = typeof(to) == "string"
 		if typeof(to) ~= "string" then
-			marker.Enabled = false
 			return
 		end
 		runText.Text = `RUN TO THE {SPOTS[to] or string.upper(to)}!`
@@ -81,9 +73,6 @@ function Circuit.start()
 		local home = homes and homes:FindFirstChild(tostring(player:GetAttribute("Home")))
 		local spot = home
 			and (home:FindFirstChild(`PracticeSpot_{to}`) or home:FindFirstChild("PracticeSpot"))
-		-- Parented to the spot itself (client-side only): under PlayerGui it never drew.
-		marker.Parent = spot
-		marker.Enabled = spot ~= nil
 		-- Turn the camera to face the next spot from behind the player, so they see where to go.
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
