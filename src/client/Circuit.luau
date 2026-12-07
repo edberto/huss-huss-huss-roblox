@@ -38,7 +38,7 @@ function Circuit.start()
 	})
 	local runText =
 		Ui.shout({ Size = UDim2.fromScale(1, 0.55), Text = "", TextColor3 = GOLD, Parent = run })
-	Ui.shout({
+	local runHint = Ui.shout({
 		Position = UDim2.fromScale(0, 0.58),
 		Size = UDim2.fromScale(1, 0.2),
 		Text = "KEEP YOUR COMBO · DODGE THE PARTIERS",
@@ -115,7 +115,7 @@ function Circuit.start()
 					CastShadow = false,
 					Color = GOLD,
 					Material = Enum.Material.Neon,
-					Size = Vector3.new(0.8, 0.1, length),
+					Size = Vector3.new(1.2, 0.1, length),
 					CFrame = CFrame.lookAt((a + b) / 2, b),
 					Transparency = 0.25,
 					Parent = workspace,
@@ -165,6 +165,9 @@ function Circuit.start()
 			return
 		end
 		drawPath(root.Position, route)
+		runHint.Text = if #route > 1
+			then "THROUGH THE BACK DOOR · FOLLOW THE GOLD LINE"
+			else "KEEP YOUR COMBO · DODGE THE PARTIERS"
 		-- Out on the driveway: camera behind the player, facing the path. Indoors (garage to
 		-- kitchen) the camera stays where the practice view left it, looking into the garage at the
 		-- doorway: pulled back 12 studs it ended up inside a wall.
