@@ -30,7 +30,7 @@ function Circuit.start()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
 		-- Top: the middle is the player's own character, and no temptations come on the run.
-		Position = UDim2.fromScale(0.5, 0.27),
+		Position = UDim2.fromScale(0.5, 0.35), -- under the LOCKED IN line
 		Size = UDim2.fromScale(0.6, 0.16),
 		Visible = false,
 		Parent = gui,
@@ -61,7 +61,7 @@ function Circuit.start()
 		AlwaysOnTop = true,
 		Enabled = false,
 		Size = UDim2.fromOffset(140, 56),
-		StudsOffset = Vector3.new(0, 5, 0),
+		StudsOffset = Vector3.new(0, 3, 0),
 		Parent = gui,
 	}, { Ui.shout({ Size = UDim2.fromScale(1, 1), Text = "▼ HERE", TextColor3 = GOLD }) })
 
