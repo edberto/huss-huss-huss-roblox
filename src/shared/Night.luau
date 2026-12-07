@@ -43,7 +43,9 @@ end
 Night.stationInfo = table.freeze({
 	-- `difficulty` names the rhythm (not Easy/Medium/Hard: those are the modes now).
 	Basketball = table.freeze({ difficulty = "On the beat", bonus = 0, pattern = { 0, 2, 4, 6 } }),
-	Gym = table.freeze({ difficulty = "Double reps", bonus = 0.1, pattern = { 0, 4, 6, 7 } }),
+	-- Double rep = two quick notes, then a rest. ({ 0, 4, 6, 7 } ran 6, 7 straight into the next
+	-- bar's 0: three in a row, and players tapped that 0 an eighth late every bar.)
+	Gym = table.freeze({ difficulty = "Double reps", bonus = 0.1, pattern = { 0, 2, 4, 5 } }),
 	Burgers = table.freeze({ difficulty = "Off-beat", bonus = 0.25, pattern = { 1, 3, 5, 7 } }),
 })
 
