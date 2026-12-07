@@ -97,27 +97,26 @@ local function buildPodium(ranking: { any })
 			block.Material = Enum.Material.SmoothPlastic
 			block.TopSurface = Enum.SurfaceType.Smooth
 			block.Parent = model
-			local board = Instance.new("BillboardGui")
-			board.Size = UDim2.fromOffset(180, 40)
-			board.StudsOffset = Vector3.new(0, step.height / 2 + 7.5, 0)
-			board.MaxDistance = 90
-			board.AlwaysOnTop = true -- it lands on the yellow arch sign
-			board.Parent = block
-			local label = Instance.new("TextLabel")
-			label.BackgroundColor3 = Color3.fromHex("1E0F32")
-			label.BackgroundTransparency = 0.15
-			Instance.new("UICorner", label).CornerRadius = UDim.new(0.5, 0)
-			local pad = Instance.new("UIPadding")
-			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
-			pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
-			pad.Parent = label
-			label.Size = UDim2.fromScale(1, 1)
-			label.FontFace = Font.new("rbxasset://fonts/families/LuckiestGuy.json")
-			label.Text = `{place} · {string.upper(player.DisplayName)}`
-			label.TextColor3 = step.color
-			label.TextScaled = true
-			label.TextStrokeTransparency = 0
-			label.Parent = board
+			-- printed on the step's crowd-facing side: a billboard above the head lands on the
+			-- arch sign, which draws over it even with AlwaysOnTop
+			local face = Instance.new("SurfaceGui")
+			face.Face = Enum.NormalId.Right -- +x, towards the crowd and the camera
+			face.LightInfluence = 0
+			face.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			face.PixelsPerStud = 40
+			face.Parent = block
+			for _, line in { { `{place}`, 0.05, 0.55 }, { string.upper(player.DisplayName), 0.62, 0.3 } } do
+				local label = Instance.new("TextLabel")
+				label.BackgroundTransparency = 1
+				label.Position = UDim2.fromScale(0.06, line[2])
+				label.Size = UDim2.fromScale(0.88, line[3])
+				label.FontFace = Font.new("rbxasset://fonts/families/LuckiestGuy.json")
+				label.Text = line[1]
+				label.TextColor3 = Color3.new(1, 1, 1)
+				label.TextScaled = true
+				label.TextStrokeTransparency = 0
+				label.Parent = face
+			end
 			local top = block.Position + Vector3.new(0, step.height / 2 + 3, 0)
 			character:PivotTo(CFrame.lookAt(top, top + Vector3.new(1, 0, 0))) -- facing the crowd
 		end
