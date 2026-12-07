@@ -715,12 +715,16 @@ function NightScreens.start()
 			ReplicatedStorage:GetAttribute("Phase") == "Dusk"
 			and ReplicatedStorage:GetAttribute("Christmas") == true
 		then
-			task.delay(
-				1,
-				popBanner,
-				"CHRISTMAS EVE PARTY!",
-				"LAST UNTIL DAWN TONIGHT FOR A SANTA HAT"
-			)
+			-- The banner gets the screen first, then the station cards come back (it covered them).
+			task.delay(1, function()
+				setPickerOpen(false)
+				popBanner("CHRISTMAS EVE PARTY!", "LAST UNTIL DAWN TONIGHT FOR A SANTA HAT", 2.5)
+				task.delay(2.5, function()
+					if ReplicatedStorage:GetAttribute("Phase") == "Dusk" then
+						setPickerOpen(true)
+					end
+				end)
+			end)
 		end
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(christmasBanner)
