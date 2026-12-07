@@ -67,8 +67,8 @@ end
 -- The top three real players stand on gold / silver / bronze blocks at Dawn, named overhead.
 local PODIUM_STEPS = {
 	{ height = 5, z = 0, color = Color3.fromHex("FFD246") },
-	{ height = 3.5, z = -4.4, color = Color3.fromHex("C8D2E6") },
-	{ height = 2.2, z = 4.4, color = Color3.fromHex("E68C50") },
+	{ height = 3.5, z = -5.2, color = Color3.fromHex("C8D2E6") },
+	{ height = 2.2, z = 5.2, color = Color3.fromHex("E68C50") },
 }
 local podium: Model? = nil
 local function clearPodium()
@@ -91,7 +91,7 @@ local function buildPodium(ranking: { any })
 			local block = Instance.new("Part")
 			block.Name = `Step{place}`
 			block.Anchored = true
-			block.Size = Vector3.new(4, step.height, 4)
+			block.Size = Vector3.new(4, step.height, 5)
 			block.Position = Vector3.new(PODIUM.X, STREET_Y + step.height / 2, PODIUM.Z + step.z)
 			block.Color = step.color
 			block.Material = Enum.Material.SmoothPlastic
@@ -105,9 +105,15 @@ local function buildPodium(ranking: { any })
 			face.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 			face.PixelsPerStud = 40
 			face.Parent = block
-			for _, line in
-				{ { `{place}`, 0.05, 0.55 }, { string.upper(player.DisplayName), 0.62, 0.3 } }
-			do
+			-- Display names run to 20 characters with no spaces: past 10, break in the middle so
+			-- the name stays readable instead of shrinking to a thread.
+			local name = string.upper(player.DisplayName)
+			local chars = utf8.len(name) or #name
+			if chars > 10 then
+				local cut = utf8.offset(name, math.ceil(chars / 2) + 1) or #name + 1
+				name = name:sub(1, cut - 1) .. "\n" .. name:sub(cut)
+			end
+			for _, line in { { `{place}`, 0.04, 0.4 }, { name, 0.46, 0.48 } } do
 				local label = Instance.new("TextLabel")
 				label.BackgroundTransparency = 1
 				label.Position = UDim2.fromScale(0.06, line[2])
