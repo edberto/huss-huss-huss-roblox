@@ -98,7 +98,8 @@ local function sourceInRange(source: Player | Model, trainer: Player): boolean
 end
 
 -- Applies an ability from a partier (player or NPC model) to a trainer. Checks the phase, range
--- and the trainer's shield; returns true when it landed. Cooldowns are the caller's job.
+-- and the trainer's shields (the short immunity after a hit, and the streak shield that blocks
+-- everything); returns true when it landed. Cooldowns are the caller's job.
 -- `onDrain` receives focus drained by a Dance (party points for player partiers).
 function Party.apply(
 	source: Player | Model,
@@ -120,6 +121,16 @@ function Party.apply(
 		return false
 	end
 	shields[trainer] = now + Night.shieldTime
+	-- The streak shield (combo >= Night.tag.shieldCombo) blocks every partier disturbance, not
+	-- just tags. Blocked attempts still use up the trainer's short immunity window, so spam is
+	-- capped like real hits.
+	if Rhythm.combo(trainer) >= Night.tag.shieldCombo then
+		effectEvent:FireClient(trainer, "TagBlocked", 1)
+		if typeof(source) == "Instance" and source:IsA("Player") then
+			effectEvent:FireClient(source, "TagBlocked", 1)
+		end
+		return false
+	end
 	effectEvent:FireClient(trainer, ability, spec.duration)
 	if ability == "Dance" then
 		-- Drains while the partier stays close; stops if they walk away or the trainer gives in.
@@ -129,6 +140,7 @@ function Party.apply(
 				os.clock() < ends
 				and Focus.isTrainer(trainer)
 				and sourceInRange(source, trainer)
+				and Rhythm.combo(trainer) < Night.tag.shieldCombo -- shield up: the dance-off ends
 			do
 				local drained = Focus.drain(trainer, (spec.drainPerSecond or 0) * 0.5, "DANCE-OFF")
 				if onDrain then
