@@ -342,7 +342,9 @@ local function beginRun(leg: number)
 	local ends = os.clock() + Night.runTime
 	while os.clock() < ends do
 		for _, player in Players:GetPlayers() do
-			if player:GetAttribute("RunTo") ~= nil and Homes.atSpot(player, Night.stations[leg]) then
+			if
+				player:GetAttribute("RunTo") ~= nil and Homes.atSpot(player, Night.stations[leg])
+			then
 				finishRun(player, leg)
 			end
 		end

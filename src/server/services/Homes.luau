@@ -60,8 +60,11 @@ end
 function Homes.atSpot(player: Player, station: string): boolean
 	local home = owners[player]
 	local spot = home
-		and (home:FindFirstChild(`PracticeSpot_{station}`) or home:FindFirstChild("PracticeSpot")) :: BasePart?
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		and (
+			home:FindFirstChild(`PracticeSpot_{station}`) or home:FindFirstChild("PracticeSpot")
+		) :: BasePart?
+	local root = player.Character
+		and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not spot or not root then
 		return false
 	end
