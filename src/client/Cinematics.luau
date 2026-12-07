@@ -108,9 +108,25 @@ function Cinematics.start(updateCamera: () -> ())
 		busy = false
 	end
 
+	-- Dusk and Dawn happen in front of the party house: frame the podium, the house behind it, from
+	-- the crowd's side (the camera otherwise keeps whatever angle the night left it at).
+	local function frameGathering()
+		local podium = ReplicatedStorage:GetAttribute("Podium")
+		if typeof(podium) ~= "Vector3" then
+			return
+		end
+		task.wait(0.4) -- after the server has moved the character
+		local look = podium + Vector3.new(0, 2.5, 0)
+		camera.CameraType = Enum.CameraType.Custom
+		camera.CFrame = CFrame.lookAt(podium + Vector3.new(17, 7, 0), look)
+	end
+
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
-		if ReplicatedStorage:GetAttribute("Phase") == "Night" then
+		local phase = ReplicatedStorage:GetAttribute("Phase")
+		if phase == "Night" then
 			task.spawn(nightFalls)
+		elseif phase == "Dusk" or phase == "Dawn" then
+			task.spawn(frameGathering)
 		end
 	end)
 

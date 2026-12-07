@@ -50,6 +50,7 @@ local partyLawn =
 local GATHER = Vector3.new(partyLawn.Position.X + 16, 3.2, partyLawn.Position.Z)
 local PODIUM = GATHER + Vector3.new(-5, 0, 0) -- between the crowd and the lawn
 local STREET_Y = 0.2
+ReplicatedStorage:SetAttribute("Podium", PODIUM) -- clients frame the Dusk / Dawn camera on it
 
 local function toGather(player: Player)
 	local character = player.Character

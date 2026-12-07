@@ -730,6 +730,8 @@ function NightScreens.start()
 		Parent = allIn,
 	})
 	local allInScale = make("UIScale", { Parent = allIn })
+	-- Big banners (Christmas, YOU LASTED, UNLOCKED) fold the quest card out of their way.
+	make("Configuration", { Name = "QuestCardAvoid", Parent = allIn })
 	local allInShown = 0 -- bumped per showing, so an older hide timer can't cut a newer one short
 	local allInPending = false -- AllIn arrived while your own gave-in screen is up: show it after
 	-- At Dawn a celebration banner gets the screen to itself and the results card waits (it sat
