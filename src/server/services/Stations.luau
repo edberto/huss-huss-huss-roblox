@@ -41,6 +41,7 @@ skipEvent.OnServerEvent:Connect(function(player: Player)
 		or (tonumber(player:GetAttribute("PartyTickets")) or 0) > 0
 	if ReplicatedStorage:GetAttribute("Phase") == "Dusk" and allowed then
 		player:SetAttribute("PartyTonight", true)
+		player:SetAttribute("Answered", true) -- an answer too (Round's ready-up)
 	end
 end)
 

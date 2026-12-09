@@ -5,6 +5,7 @@ local BeatClock = require(script.Parent.BeatClock)
 local Night = {}
 
 Night.duskTime = 20
+Night.readyTime = 5 -- what's left of Dusk once every player has answered "HUSS TONIGHT?"
 Night.nightTime = 90 -- 1.5 min (was 2, before that 2.5): the top huss games run 1-2 min rounds
 Night.dawnTime = 15 -- short: most players left after one night while waiting for the next
 

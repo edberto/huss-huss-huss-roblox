@@ -192,6 +192,7 @@ afkEvent.OnServerEvent:Connect(function(player: Player, on: unknown)
 	player:SetAttribute("Afk", on)
 	if ReplicatedStorage:GetAttribute("Phase") == "Dusk" then
 		player:SetAttribute("Team", if on then "Afk" else "Trainer")
+		player:SetAttribute("Answered", true) -- for the ready-up (cycle)
 	end
 end)
 
@@ -642,12 +643,36 @@ function Round.run()
 				if player:GetAttribute("Afk") == true then "Afk" else "Trainer"
 			)
 			player:SetAttribute("PartyTonight", false) -- choose again each Dusk
+			player:SetAttribute("Answered", false)
 			task.spawn(QuestService.refresh, player) -- a new UTC day brings new quests
 			task.spawn(Referrals.collect, player) -- rewards for friends who joined elsewhere
 			player:SetAttribute("Focus", Night.focusStart)
 			task.spawn(player.LoadCharacter, player) -- everyone fresh, at the party house
 		end
-		task.wait(Night.duskTime)
+		-- Ready-up: once everyone has answered "HUSS TONIGHT?" the rest of Dusk shrinks to a few
+		-- seconds. Anyone still browsing menus just hasn't answered, so they keep the full time.
+		-- Players already sitting out from last night count as answered (they may be away).
+		local duskEnds = os.clock() + Night.duskTime
+		local shortened = false
+		while os.clock() < duskEnds do
+			task.wait(0.25)
+			if not shortened and duskEnds - os.clock() > Night.readyTime then
+				local everyone = #Players:GetPlayers() > 0
+				for _, player in Players:GetPlayers() do
+					if player:GetAttribute("Answered") ~= true and player:GetAttribute("Afk") ~= true then
+						everyone = false
+					end
+				end
+				if everyone then
+					shortened = true
+					duskEnds = os.clock() + Night.readyTime
+					ReplicatedStorage:SetAttribute(
+						"PhaseEnds",
+						workspace:GetServerTimeNow() + Night.readyTime
+					)
+				end
+			end
+		end
 
 		runNight()
 
