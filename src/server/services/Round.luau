@@ -659,7 +659,10 @@ function Round.run()
 			if not shortened and duskEnds - os.clock() > Night.readyTime then
 				local everyone = #Players:GetPlayers() > 0
 				for _, player in Players:GetPlayers() do
-					if player:GetAttribute("Answered") ~= true and player:GetAttribute("Afk") ~= true then
+					if
+						player:GetAttribute("Answered") ~= true
+						and player:GetAttribute("Afk") ~= true
+					then
 						everyone = false
 					end
 				end
