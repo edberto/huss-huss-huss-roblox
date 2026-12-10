@@ -163,7 +163,9 @@ function NightScreens.start()
 		local nextOne = Streak.nextAfter(tonight - 1)
 		streakLine.Text = if milestone
 			then `🔥 TONIGHT = NIGHT {tonight} · WINS {milestone.name}!`
-			elseif nextOne then `🔥 TONIGHT = NIGHT {tonight} · {nextOne.nights - tonight + 1} NIGHTS TO {nextOne.name}`
+			elseif
+				nextOne
+			then `🔥 TONIGHT = NIGHT {tonight} · {nextOne.nights - tonight + 1} NIGHTS TO {nextOne.name}`
 			else `🔥 TONIGHT = NIGHT {tonight} · PAYS x{Streak.pay(tonight)}`
 		streakLine.Visible = tonight >= 2 and cards.Visible
 	end
@@ -1362,7 +1364,8 @@ function NightScreens.start()
 				-- Night 1 doubles as the intro: new players learn the streak exists here.
 				Text = if nextOne and streak <= 1
 					then `🔥 PLAY NIGHTS IN A ROW! {nextOne.nights - streak} MORE → {nextOne.name}`
-					elseif nextOne
+					elseif
+						nextOne
 					then `🔥 STREAK {streak} · {nextOne.nights - streak} MORE → {nextOne.name}`
 					else `🔥 STREAK {streak} · EVERY REWARD WON!`,
 				TextColor3 = Color3.fromHex("FFB547"),
@@ -1378,7 +1381,11 @@ function NightScreens.start()
 					end
 				end
 				first = math.clamp(first, 1, #Streak.milestones - 2)
-				shown = { Streak.milestones[first], Streak.milestones[first + 1], Streak.milestones[first + 2] }
+				shown = {
+					Streak.milestones[first],
+					Streak.milestones[first + 1],
+					Streak.milestones[first + 2],
+				}
 			end
 			local track = line(55, 62)
 			make("UIListLayout", {

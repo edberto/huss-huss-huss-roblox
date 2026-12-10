@@ -30,7 +30,12 @@ Streak.milestones = table.freeze({
 	{ nights = 5, item = "title_nightowl", name = "NIGHT OWL TITLE", short = "NIGHT OWL" },
 	{ nights = 10, item = "trail_moonlight", name = "MOONLIGHT TRAIL", short = "MOON TRAIL" },
 	{ nights = 15, tickets = 2, name = "2 PARTY TICKETS", short = "2 TICKETS" },
-	{ nights = 20, item = "title_cantstop", name = "CAN'T STOP HUSSING TITLE", short = "CAN'T STOP" },
+	{
+		nights = 20,
+		item = "title_cantstop",
+		name = "CAN'T STOP HUSSING TITLE",
+		short = "CAN'T STOP",
+	},
 	{ nights = 30, item = "hat_sunrise", name = "SUNRISE CROWN", short = "CROWN" },
 } :: { Milestone })
 
