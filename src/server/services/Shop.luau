@@ -62,7 +62,7 @@ local function hatPart(
 	offset: CFrame,
 	color: string,
 	shape: Enum.PartType
-)
+): Part
 	local p = Instance.new("Part")
 	p.Shape = shape
 	p.Size = size
@@ -74,6 +74,7 @@ local function hatPart(
 	weld.Part0, weld.Part1 = head, p
 	weld.Parent = p
 	p.Parent = hat
+	return p
 end
 
 local function applyHat(player: Player)
@@ -117,29 +118,44 @@ local function applyHat(player: Player)
 			)
 		end
 		hatPart(hat, head, Vector3.one * 0.38 * w, CFrame.new(0, top + 0.2 + h, 0.42), trim, ball)
-	elseif id == "hat_sunrise" then -- a band with sun rays standing up round it
-		hatPart(
+	elseif id == "hat_sunrise" then
+		-- The 1-hour streak prize (Streak.luau): a glowing band with tall neon sun rays leaning
+		-- out, a sun at the front and a warm light, so it reads at a glance on any avatar.
+		local band = hatPart(
 			hat,
 			head,
-			Vector3.new(0.2 * h, w * 1.08, w * 1.08),
-			CFrame.new(0, top - 0.05 * h, 0) * UP,
+			Vector3.new(0.3 * h, w * 1.12, w * 1.12),
+			CFrame.new(0, top - 0.02 * h, 0) * UP,
 			trim,
 			cyl
 		)
-		for i = 0, 6 do
-			local angle = i / 7 * math.pi * 2
-			local tall = if i % 2 == 0 then 0.6 else 0.4
-			hatPart(
+		band.Material = Enum.Material.Neon
+		local glow = Instance.new("PointLight")
+		glow.Color, glow.Brightness, glow.Range = Color3.fromHex(main), 1.5, 10
+		glow.Parent = band
+		for i = 0, 8 do
+			local tall = if i % 2 == 0 then 1.05 else 0.7
+			local ray = hatPart(
 				hat,
 				head,
-				Vector3.new(0.18 * w, tall * h, 0.08 * w),
-				CFrame.Angles(0, angle, 0)
-					* CFrame.new(0, top + tall * h / 2, -0.5 * w)
-					* CFrame.Angles(math.rad(-12), 0, 0),
+				Vector3.new(0.24 * w, tall * h, 0.12 * w),
+				CFrame.Angles(0, i / 9 * math.pi * 2, 0)
+					* CFrame.new(0, top + tall * h / 2 - 0.05 * h, -0.52 * w)
+					* CFrame.Angles(math.rad(-20), 0, 0),
 				main,
 				Enum.PartType.Block
 			)
+			ray.Material = Enum.Material.Neon
 		end
+		local sun = hatPart(
+			hat,
+			head,
+			Vector3.new(0.34 * w, 0.34 * w, 0.34 * w),
+			CFrame.new(0, top + 0.12 * h, -0.6 * w),
+			"FFF27A",
+			Enum.PartType.Ball
+		)
+		sun.Material = Enum.Material.Neon
 	elseif id == "hat_chef" then
 		hatPart(
 			hat,
