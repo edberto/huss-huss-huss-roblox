@@ -117,6 +117,29 @@ local function applyHat(player: Player)
 			)
 		end
 		hatPart(hat, head, Vector3.one * 0.38 * w, CFrame.new(0, top + 0.2 + h, 0.42), trim, ball)
+	elseif id == "hat_sunrise" then -- a band with sun rays standing up round it
+		hatPart(
+			hat,
+			head,
+			Vector3.new(0.2 * h, w * 1.08, w * 1.08),
+			CFrame.new(0, top - 0.05 * h, 0) * UP,
+			trim,
+			cyl
+		)
+		for i = 0, 6 do
+			local angle = i / 7 * math.pi * 2
+			local tall = if i % 2 == 0 then 0.6 else 0.4
+			hatPart(
+				hat,
+				head,
+				Vector3.new(0.18 * w, tall * h, 0.08 * w),
+				CFrame.Angles(0, angle, 0)
+					* CFrame.new(0, top + tall * h / 2, -0.5 * w)
+					* CFrame.Angles(math.rad(-12), 0, 0),
+				main,
+				Enum.PartType.Block
+			)
+		end
 	elseif id == "hat_chef" then
 		hatPart(
 			hat,

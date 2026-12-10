@@ -20,6 +20,7 @@ local Data = require(script.Parent.Data)
 local Leaderboards = require(script.Parent.Leaderboards)
 local Npcs = require(script.Parent.Npcs)
 local Progress = require(ReplicatedStorage.Shared.Progress)
+local Streak = require(ReplicatedStorage.Shared.Streak)
 local Rhythm = require(script.Parent.Rhythm)
 
 export type Result = {
@@ -38,6 +39,8 @@ export type Result = {
 	levelAfter: number?,
 	boosted: boolean?,
 	secondNight: boolean?, -- the session's second night, paid double
+	streak: number?, -- nights in a row this session, this one included (Streak.luau)
+	streakPay: number?, -- this night's streak pay multiplier
 	firstDawn: boolean?, -- lasted all of their first night (bonus Huss)
 	mode: string?, -- difficulty mode played (Huss multiplier)
 }
@@ -207,8 +210,19 @@ local function playing(): number
 end
 
 local results: { [Player]: Result } = {}
--- Nights played this session: the second one pays double, a reason to stay past the first Dawn.
+-- The night streak (Streak.luau): nights played in a row this session. Sitting a night out
+-- pauses it; leaving ends it, unless they're back on this server within Streak.rejoinGrace.
 local sessionNights: { [Player]: number } = {}
+-- ponytail: same-server only; save it in Data if cross-server rejoins matter
+local leftWith: { [number]: { nights: number, at: number } } = {}
+Players.PlayerAdded:Connect(function(player)
+	local saved = leftWith[player.UserId]
+	leftWith[player.UserId] = nil
+	if saved and os.clock() - saved.at < Streak.rejoinGrace then
+		sessionNights[player] = saved.nights
+		player:SetAttribute("SessionNights", saved.nights)
+	end
+end)
 local firstNight: { [Player]: boolean } = {} -- training their first night ever (tutorial)
 local slowUntil: { [Player]: number? } = {} -- os.clock() until which a first-timer gets the slow beat
 local workoutAt: { [Player]: number } = {} -- first night: when the first-workout bonus is due
@@ -234,6 +248,9 @@ Players.PlayerRemoving:Connect(function(player)
 	-- Left between nights (Dawn results or Dusk pick): value = nights finished this session.
 	if ReplicatedStorage:GetAttribute("Phase") ~= "Night" then
 		Analytics.event(player, "LeftBetweenNights", sessionNights[player] or 0)
+	end
+	if (sessionNights[player] or 0) > 0 then
+		leftWith[player.UserId] = { nights = sessionNights[player], at = os.clock() }
 	end
 	sessionNights[player] = nil
 	slowUntil[player] = nil
@@ -300,6 +317,21 @@ local function grantItem(player: Player, id: string, name: string)
 	end)
 	if not refused then
 		player:SetAttribute("Unlocked", name)
+	end
+end
+
+-- A streak milestone: Party Tickets, or a streak-only item (grantItem shows "Unlocked").
+local function grantMilestone(player: Player, milestone: Streak.Milestone)
+	if milestone.item then
+		grantItem(player, milestone.item, milestone.name)
+	elseif milestone.tickets then
+		local refused = Data.update(player, function(data)
+			data.partyTickets += milestone.tickets :: number
+			return nil
+		end)
+		if not refused then
+			player:SetAttribute("Unlocked", milestone.name)
+		end
 	end
 end
 
@@ -717,15 +749,24 @@ function Round.run()
 					hp += Night.firstDawnBonus
 					result.firstDawn = true
 				end
-				local nights = (sessionNights[player] or 0) + 1
+				-- The streak: an idle night (above) doesn't count, and pays no streak bonus.
+				local idle = (result.points or 0) == 0 and (result.party or 0) == 0
+				local nights = (sessionNights[player] or 0) + (if idle then 0 else 1)
 				sessionNights[player] = nights
 				player:SetAttribute("SessionNights", nights)
-				if nights == 2 or nights == 3 then
-					Analytics.step(player, `Night{nights}`)
-				end
-				if nights == 2 then
-					hp *= 2
-					result.secondNight = true
+				if not idle then
+					if Analytics.steps[`Night{nights}`] then
+						Analytics.step(player, `Night{nights}`)
+					end
+					local pay = Streak.pay(nights)
+					hp = math.floor(hp * pay)
+					result.streak, result.streakPay = nights, pay
+					result.secondNight = pay > 1 -- older clients' "x2" line
+					local milestone = Streak.at(nights)
+					if milestone then
+						Analytics.event(player, "StreakMilestone", nights)
+						task.spawn(grantMilestone, player, milestone)
+					end
 				end
 				result.earned = hp
 				Analytics.step(player, "NightOver") -- no-op if they already gave in

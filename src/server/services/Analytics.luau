@@ -16,6 +16,10 @@ Analytics.steps = table.freeze({
 	Dawn = 6, -- saw the results (tutorial done)
 	Night2 = 7, -- finished a second night this session
 	Night3 = 8, -- and a third (~5 min in)
+	Night5 = 9, -- the night streak (Streak.luau): ~10 min in
+	Night10 = 10, -- ~20 min
+	Night20 = 11, -- ~40 min
+	Night30 = 12, -- ~1 hour
 })
 
 local logged: { [Player]: { [string]: boolean } } = {}

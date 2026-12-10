@@ -320,6 +320,9 @@ function ShopClient.start()
 		if id == "hat_santa" then
 			return "Last a Christmas night"
 		end
+		if id == "hat_sunrise" then
+			return "Play 30 nights in a row"
+		end
 		for station, hat in Night.stationHats do
 			if hat == id then
 				return `{station} level {Night.hatLevel}`

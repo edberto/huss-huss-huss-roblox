@@ -23,11 +23,14 @@ Cosmetics.items = table.freeze({
 	trail_gold = { slot = "trail", name = "Gold", price = 6000, colors = { "FAC775", "FFB547" } },
 	trail_streak = { slot = "trail", name = "7-Day Streak", colors = { "3DFFB0", "FF2E93" } },
 	trail_starter = { slot = "trail", name = "Starter", colors = { "FF5AC8", "FFCD3C" } }, -- Starter Pack
+	trail_moonlight = { slot = "trail", name = "Moonlight", colors = { "C9D6FF", "6A5ACD" } }, -- streak 10
 	title_hooper = { slot = "title", name = "Hooper", price = 300 },
 	title_gymrat = { slot = "title", name = "Gym Rat", price = 300 },
 	title_burgerboss = { slot = "title", name = "Burger Boss", price = 300 },
 	title_neverpartied = { slot = "title", name = "Never Partied", price = 5000 },
 	title_legend = { slot = "title", name = "Huss Legend", price = 15000 },
+	title_nightowl = { slot = "title", name = "Night Owl" }, -- streak 5 (Streak.milestones)
+	title_cantstop = { slot = "title", name = "Can't Stop Hussing" }, -- streak 20
 	ball_glow = { slot = "ball", name = "Glow", price = 500, colors = { "FF6B1A" } },
 	ball_party = { slot = "ball", name = "Party", price = 2500, colors = { "FF2E93" } },
 	ball_gold = { slot = "ball", name = "Gold", price = 5000, colors = { "FAC775" } },
@@ -92,6 +95,7 @@ Cosmetics.items = table.freeze({
 	hat_headband = { slot = "hat", name = "Hooper Headband", colors = { "FF6B1A", "F5F5F5" } },
 	hat_sweatband = { slot = "hat", name = "Gym Sweatband", colors = { "2E7CF6", "F5F5F5" } },
 	hat_chef = { slot = "hat", name = "Chef Hat", colors = { "F5F5F5", "F5F5F5" } },
+	hat_sunrise = { slot = "hat", name = "Sunrise Crown", colors = { "FFB547", "FF6B1A" } }, -- streak 30
 	-- Same as the Party Animal game pass: skip practice and party any night, for good.
 	perk_party_animal = {
 		slot = "perk",
