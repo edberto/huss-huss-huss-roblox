@@ -1431,7 +1431,7 @@ function NightScreens.start()
 					PaddingBottom = UDim.new(0.12, 0),
 					Parent = dot,
 				})
-				local label = Ui.shout({
+				local name = Ui.shout({
 					Position = UDim2.fromOffset(0, 33),
 					Size = UDim2.new(1, 0, 0, 20),
 					Text = m.short,
@@ -1441,7 +1441,7 @@ function NightScreens.start()
 					Parent = node,
 				})
 				-- One size for every label: short ones ("TICKET") would scale up past the rest.
-				make("UITextSizeConstraint", { MaxTextSize = 11, Parent = label })
+				make("UITextSizeConstraint", { MaxTextSize = 11, Parent = name })
 			end
 		end
 		-- Size the card to its rows (padding 12 + 14, 6 between rows).
