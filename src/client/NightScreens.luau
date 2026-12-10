@@ -1387,7 +1387,7 @@ function NightScreens.start()
 					Streak.milestones[first + 2],
 				}
 			end
-			local track = line(55, 62)
+			local track = line(55, 54)
 			make("UIListLayout", {
 				FillDirection = Enum.FillDirection.Horizontal,
 				HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -1410,7 +1410,7 @@ function NightScreens.start()
 						else Color3.fromHex("32235F"),
 					BackgroundTransparency = 0,
 					Position = UDim2.fromScale(0.5, 0),
-					Size = UDim2.fromOffset(34, 34),
+					Size = UDim2.fromOffset(30, 30),
 					Text = if won then "✓" else tostring(m.nights),
 					TextColor3 = if isNext then GOLD else WHITE,
 					Thickness = 2,
@@ -1431,15 +1431,17 @@ function NightScreens.start()
 					PaddingBottom = UDim.new(0.12, 0),
 					Parent = dot,
 				})
-				Ui.shout({
-					Position = UDim2.fromOffset(0, 38),
-					Size = UDim2.new(1, 0, 0, 22),
+				local label = Ui.shout({
+					Position = UDim2.fromOffset(0, 33),
+					Size = UDim2.new(1, 0, 0, 20),
 					Text = m.short,
 					TextColor3 = if won then Color3.fromHex("B4A5DC") else WHITE,
 					TextWrapped = true,
 					Thickness = 1.5,
 					Parent = node,
 				})
+				-- One size for every label: short ones ("TICKET") would scale up past the rest.
+				make("UITextSizeConstraint", { MaxTextSize = 11, Parent = label })
 			end
 		end
 		-- Size the card to its rows (padding 12 + 14, 6 between rows).
