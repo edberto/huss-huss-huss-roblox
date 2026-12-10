@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 
 local Night = require(ReplicatedStorage.Shared.Night)
 local Progress = require(ReplicatedStorage.Shared.Progress)
+local Streak = require(ReplicatedStorage.Shared.Streak)
 local Products = require(ReplicatedStorage.Shared.Products)
 local StationFx = require(script.Parent.StationFx)
 local Ui = require(script.Parent.Ui)
@@ -145,8 +146,31 @@ function NightScreens.start()
 	})
 	local skipButton: GuiObject? = nil -- set once the skip button exists, below
 	local notTonightButton: GuiObject? = nil -- likewise
+	-- What tonight wins on the night streak (Streak.luau), under the buttons. From night 2.
+	local streakLine = Ui.shout({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.795),
+		Size = UDim2.fromScale(0.6, 0.04),
+		Text = "",
+		TextColor3 = Color3.fromHex("FFB547"),
+		Thickness = 2,
+		Visible = false,
+		Parent = dusk,
+	})
+	local function refreshStreakLine()
+		local tonight = (tonumber(player:GetAttribute("SessionNights")) or 0) + 1
+		local milestone = Streak.at(tonight)
+		local nextOne = Streak.nextAfter(tonight - 1)
+		streakLine.Text = if milestone
+			then `🔥 TONIGHT = NIGHT {tonight} · WINS {milestone.name}!`
+			elseif nextOne then `🔥 TONIGHT = NIGHT {tonight} · {nextOne.nights - tonight + 1} NIGHTS TO {nextOne.name}`
+			else `🔥 TONIGHT = NIGHT {tonight} · PAYS x{Streak.pay(tonight)}`
+		streakLine.Visible = tonight >= 2 and cards.Visible
+	end
+	player:GetAttributeChangedSignal("SessionNights"):Connect(refreshStreakLine)
 	local function setPickerOpen(open: boolean)
 		cards.Visible = open
+		task.defer(refreshStreakLine)
 		done.Visible = open
 		if notTonightButton then
 			notTonightButton.Visible = open
@@ -784,7 +808,25 @@ function NightScreens.start()
 		if typeof(name) == "string" then
 			task.delay(2.6, function() -- after a "YOU LASTED UNTIL DAWN!" banner
 				holdResults(2.5)
-				popBanner("UNLOCKED!", `{string.upper(name)} · SHOP > HATS`, 2.5)
+				local milestone
+				for _, m in Streak.milestones do
+					if m.name == name then
+						milestone = m
+					end
+				end
+				if milestone then -- a night-streak reward (Round)
+					local nextOne = Streak.nextAfter(milestone.nights)
+					popBanner(
+						`{milestone.nights}-NIGHT STREAK!`,
+						`{milestone.name} · `
+							.. if nextOne
+								then `NEXT: {nextOne.nights} NIGHTS → {nextOne.short}`
+								else "EVERY STREAK REWARD WON",
+						2.5
+					)
+				else
+					popBanner("UNLOCKED!", `{string.upper(name)} · SHOP > HATS`, 2.5)
+				end
 			end)
 		end
 	end)
@@ -1206,17 +1248,19 @@ function NightScreens.start()
 				Thickness = 4,
 				Parent = reward,
 			})
-			if mine.boosted or mine.secondNight then
+			-- Streak pay (Streak.luau) and the 2x boost multiply each other.
+			local pay = mine.streakPay or (if mine.secondNight then 2 else 1)
+			if mine.boosted or pay > 1 then
 				local chip = Ui.shout({
 					AnchorPoint = Vector2.new(1, 0.5),
 					BackgroundColor3 = Color3.fromHex("5CC8C8"),
 					BackgroundTransparency = 0,
 					Position = UDim2.new(1, -4, 0.5, 0),
 					Size = UDim2.fromOffset(110, 30),
-					Text = if mine.boosted and mine.secondNight
-						then "x4 BOOST"
+					Text = if mine.boosted and pay > 1
+						then `x{pay * 2} BOOST`
 						elseif mine.boosted then "x2 BOOST"
-						else "x2 NIGHT 2",
+						else `x{pay} STREAK`,
 					Thickness = 2,
 					Parent = reward,
 				})
@@ -1281,8 +1325,9 @@ function NightScreens.start()
 						else `{need} XP TO {string.upper(station)} LV {lv + 1}`
 				)
 			end
-			if player:GetAttribute("SessionNights") == 1 then
-				table.insert(goals, "NEXT NIGHT PAYS x2")
+			local streak = mine.streak or tonumber(player:GetAttribute("SessionNights")) or 0
+			if Streak.pay(streak + 1) > Streak.pay(streak) then
+				table.insert(goals, `PAYS x{Streak.pay(streak + 1)}`)
 			end
 			if #goals > 0 then
 				local nextLine = line(53, 34)
@@ -1303,6 +1348,90 @@ function NightScreens.start()
 					PaddingLeft = UDim.new(0, 8),
 					PaddingRight = UDim.new(0, 8),
 					Parent = chip,
+				})
+			end
+		end
+		-- The streak ladder: every reward, where you are, and what the next night wins. Short
+		-- screens show a window round your spot instead of all six.
+		if mine then
+			local streak = mine.streak or tonumber(player:GetAttribute("SessionNights")) or 0
+			local nextOne = Streak.nextAfter(streak)
+			local header = line(54, 24)
+			Ui.shout({
+				Size = UDim2.fromScale(1, 1),
+				-- Night 1 doubles as the intro: new players learn the streak exists here.
+				Text = if nextOne and streak <= 1
+					then `🔥 PLAY NIGHTS IN A ROW! {nextOne.nights - streak} MORE → {nextOne.name}`
+					elseif nextOne
+					then `🔥 STREAK {streak} · {nextOne.nights - streak} MORE → {nextOne.name}`
+					else `🔥 STREAK {streak} · EVERY REWARD WON!`,
+				TextColor3 = Color3.fromHex("FFB547"),
+				Thickness = 2,
+				Parent = header,
+			})
+			local shown = Streak.milestones
+			if workspace.CurrentCamera.ViewportSize.Y < 500 then
+				local first = 1
+				for i, m in Streak.milestones do
+					if m.nights <= streak then
+						first = i -- the last one won
+					end
+				end
+				first = math.clamp(first, 1, #Streak.milestones - 2)
+				shown = { Streak.milestones[first], Streak.milestones[first + 1], Streak.milestones[first + 2] }
+			end
+			local track = line(55, 62)
+			make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				Padding = UDim.new(0, 4),
+				Parent = track,
+			})
+			for i, m in shown do
+				local won = m.nights <= streak
+				local isNext = nextOne and m.nights == nextOne.nights
+				local node = make("Frame", {
+					BackgroundTransparency = 1,
+					LayoutOrder = i,
+					Size = UDim2.new(1 / #shown, -4, 1, 0),
+					Parent = track,
+				})
+				local dot = Ui.shout({
+					AnchorPoint = Vector2.new(0.5, 0),
+					BackgroundColor3 = if won
+						then Color3.fromHex("FF6B1A")
+						else Color3.fromHex("32235F"),
+					BackgroundTransparency = 0,
+					Position = UDim2.fromScale(0.5, 0),
+					Size = UDim2.fromOffset(34, 34),
+					Text = if won then "✓" else tostring(m.nights),
+					TextColor3 = if isNext then GOLD else WHITE,
+					Thickness = 2,
+					Parent = node,
+				})
+				corner().Parent = dot
+				make("UIStroke", {
+					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+					Color = if isNext
+						then GOLD
+						elseif won then Color3.fromHex("FFB547")
+						else Color3.fromHex("5A43A0"),
+					Thickness = 3,
+					Parent = dot,
+				})
+				make("UIPadding", {
+					PaddingTop = UDim.new(0.18, 0),
+					PaddingBottom = UDim.new(0.12, 0),
+					Parent = dot,
+				})
+				Ui.shout({
+					Position = UDim2.fromOffset(0, 38),
+					Size = UDim2.new(1, 0, 0, 22),
+					Text = m.short,
+					TextColor3 = if won then Color3.fromHex("B4A5DC") else WHITE,
+					TextWrapped = true,
+					Thickness = 1.5,
+					Parent = node,
 				})
 			end
 		end

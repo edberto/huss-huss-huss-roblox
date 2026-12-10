@@ -320,18 +320,23 @@ local function grantItem(player: Player, id: string, name: string)
 	end
 end
 
--- A streak milestone: Party Tickets, or a streak-only item (grantItem shows "Unlocked").
+-- A streak milestone: Party Tickets, or a streak-only item. An item they already own (an
+-- earlier session's streak) becomes a Party Ticket. The client's banner keys off the name.
 local function grantMilestone(player: Player, milestone: Streak.Milestone)
-	if milestone.item then
-		grantItem(player, milestone.item, milestone.name)
-	elseif milestone.tickets then
-		local refused = Data.update(player, function(data)
-			data.partyTickets += milestone.tickets :: number
-			return nil
-		end)
-		if not refused then
-			player:SetAttribute("Unlocked", milestone.name)
+	local refused = Data.update(player, function(data)
+		local item = milestone.item
+		if item and not data.owned[item] then
+			data.owned[item] = true
+			if item:sub(1, 4) == "hat_" and data.equipped.hat == nil then
+				data.equipped.hat = item
+			end
+		else
+			data.partyTickets += milestone.tickets or 1
 		end
+		return nil
+	end)
+	if not refused then
+		player:SetAttribute("Unlocked", milestone.name)
 	end
 end
 

@@ -128,6 +128,35 @@ function RhythmClient.start()
 		Ui.label({ LayoutOrder = 1, Size = UDim2.fromOffset(30, 30), Text = "🌙" }),
 		clock,
 	})
+	-- The night streak (Streak.luau): "🔥 7" = tonight is your 7th night in a row. From night 2.
+	local streakChip = make("Frame", {
+		BackgroundColor3 = Color3.fromHex("FF6B1A"),
+		LayoutOrder = 3,
+		Size = UDim2.fromOffset(64, 30),
+		Visible = false,
+		Parent = topBar,
+	}, {
+		corner(),
+		stroke(2),
+	})
+	local streakText = Ui.shout({
+		Size = UDim2.fromScale(1, 1),
+		Text = "",
+		Thickness = 2,
+		Parent = streakChip,
+	})
+	make("UIPadding", {
+		PaddingTop = UDim.new(0.16, 0),
+		PaddingBottom = UDim.new(0.1, 0),
+		Parent = streakText,
+	})
+	local function refreshStreak()
+		local tonight = (tonumber(player:GetAttribute("SessionNights")) or 0) + 1
+		streakChip.Visible = tonight >= 2
+		streakText.Text = `🔥 {tonight}`
+	end
+	player:GetAttributeChangedSignal("SessionNights"):Connect(refreshStreak)
+	refreshStreak()
 	-- Phones: shrink, and keep clear of Roblox's own top-left buttons and the Huss pill. Centred
 	-- on the screen when there's room; otherwise centred in the gap; otherwise a row lower.
 	local topScale = make("UIScale", { Parent = topBar })
