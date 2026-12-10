@@ -822,7 +822,7 @@ function NightScreens.start()
 						`{milestone.nights}-NIGHT STREAK!`,
 						`{milestone.name} · `
 							.. if nextOne
-								then `NEXT: {nextOne.nights} NIGHTS → {nextOne.short}`
+								then `NEXT: {nextOne.short} AT {nextOne.nights} NIGHTS`
 								else "EVERY STREAK REWARD WON",
 						2.5
 					)
@@ -1363,10 +1363,10 @@ function NightScreens.start()
 				Size = UDim2.fromScale(1, 1),
 				-- Night 1 doubles as the intro: new players learn the streak exists here.
 				Text = if nextOne and streak <= 1
-					then `🔥 PLAY NIGHTS IN A ROW! {nextOne.nights - streak} MORE → {nextOne.name}`
+					then `🔥 PLAY NIGHTS IN A ROW! {nextOne.nights - streak} MORE FOR {nextOne.name}`
 					elseif
 						nextOne
-					then `🔥 STREAK {streak} · {nextOne.nights - streak} MORE → {nextOne.name}`
+					then `🔥 STREAK {streak} · {nextOne.nights - streak} MORE FOR {nextOne.name}`
 					else `🔥 STREAK {streak} · EVERY REWARD WON!`,
 				TextColor3 = Color3.fromHex("FFB547"),
 				Thickness = 2,

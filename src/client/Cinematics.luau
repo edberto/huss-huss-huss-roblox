@@ -101,7 +101,7 @@ function Cinematics.start(updateCamera: () -> ())
 		local target = camera.CFrame
 		local over = spot.Position + Vector3.new(0, 45, 0)
 		camera.CFrame = CFrame.lookAt(over + (target.Position - over) * -0.3, target.Position)
-		play("PARTY NIGHT", "1 · DRIVEWAY  →  2 · GARAGE  →  3 · KITCHEN", {
+		play("PARTY NIGHT", "1 · DRIVEWAY  >  2 · GARAGE  >  3 · KITCHEN" -- the display font has no arrow glyph, {
 			{ CFrame.lookAt(over, target.Position), 0.6 },
 			{ target, 1.3 },
 		}, updateCamera)
