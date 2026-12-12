@@ -21,6 +21,7 @@ local Leaderboards = require(script.Parent.Leaderboards)
 local Npcs = require(script.Parent.Npcs)
 local Progress = require(ReplicatedStorage.Shared.Progress)
 local Streak = require(ReplicatedStorage.Shared.Streak)
+local BeatClock = require(ReplicatedStorage.Shared.BeatClock)
 local Rhythm = require(script.Parent.Rhythm)
 
 export type Result = {
@@ -244,11 +245,43 @@ local function tempoFor(player: Player, nightBpm: number): number
 	local until_ = slowUntil[player]
 	return if until_ and os.clock() < until_ then Night.firstNightBpm else nightBpm
 end
+local nightStart = 0
+-- Tonight's taps per player, for LeftMidNight (why players quit: too hard or bored?).
+local nightStats: { [Player]: { taps: number, misses: number, best: number } } = {}
+local function statsFor(player: Player)
+	local stats = nightStats[player]
+	if not stats then
+		stats = { taps = 0, misses = 0, best = 0 }
+		nightStats[player] = stats
+	end
+	return stats
+end
 Players.PlayerRemoving:Connect(function(player)
 	-- Left between nights (Dawn results or Dusk pick): value = nights finished this session.
 	if ReplicatedStorage:GetAttribute("Phase") ~= "Night" then
 		Analytics.event(player, "LeftBetweenNights", sessionNights[player] or 0)
+	else
+		-- Left mid-night: value = seconds into the night; fields say which night and team,
+		-- best combo, and how many notes they missed (high = too hard, low = bored/confused).
+		local stats = nightStats[player] or { taps = 0, misses = 0, best = 0 }
+		local missRate = if stats.taps > 0 then stats.misses / stats.taps else -1
+		Analytics.event(player, "LeftMidNight", math.floor(os.clock() - nightStart), {
+			`{if (sessionNights[player] or 0) == 0 then "Night 1" else "Night 2+"} · {player:GetAttribute(
+				"Team"
+			) or "?"}`,
+			if stats.best >= 16
+				then "Best 16+"
+				elseif stats.best >= 8 then "Best 8-15"
+				elseif stats.best >= 4 then "Best 4-7"
+				else "Best 0-3",
+			if missRate < 0
+				then "No taps"
+				elseif missRate < 0.25 then "Miss <25%"
+				elseif missRate < 0.5 then "Miss 25-50%"
+				else "Miss 50%+",
+		})
 	end
+	nightStats[player] = nil
 	if (sessionNights[player] or 0) > 0 then
 		leftWith[player.UserId] = { nights = sessionNights[player], at = os.clock() }
 	end
@@ -257,7 +290,6 @@ Players.PlayerRemoving:Connect(function(player)
 	legPoints[player] = nil
 	legBase[player] = nil
 end)
-local nightStart = 0
 
 local function setPhase(phase: string, duration: number)
 	ReplicatedStorage:SetAttribute("Phase", phase)
@@ -420,8 +452,21 @@ Focus.onBroken = function(player: Player)
 		Decor.dressPartier(player.Character)
 	end
 end
-Rhythm.onGrade = Focus.onGrade
-Rhythm.onSkip = Focus.onSkip
+Rhythm.onGrade = function(player: Player, grade: BeatClock.Grade)
+	local stats = statsFor(player)
+	stats.taps += 1
+	if grade == "Miss" then
+		stats.misses += 1
+	end
+	stats.best = math.max(stats.best, Rhythm.combo(player))
+	Focus.onGrade(player, grade)
+end
+Rhythm.onSkip = function(player: Player)
+	local stats = statsFor(player)
+	stats.taps += 1
+	stats.misses += 1 -- an untapped note breaks the combo like a miss
+	Focus.onSkip(player)
+end
 
 -- "Skip practice, just party": free with Party Animal, otherwise one Party Ticket.
 local function spendSkip(player: Player): boolean
@@ -523,6 +568,7 @@ end
 local function runNight()
 	table.clear(results)
 	nightStart = os.clock()
+	nightStats = {}
 	Rhythm.rush = false
 	ReplicatedStorage:SetAttribute("Rush", false)
 	for leg = 2, #Night.legStarts do

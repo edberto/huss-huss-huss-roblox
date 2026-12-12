@@ -46,8 +46,16 @@ function Analytics.step(player: Player, name: string)
 	)
 end
 
-function Analytics.event(player: Player, name: string, value: number)
-	pcall(AnalyticsService.LogCustomEvent, AnalyticsService, player, name, value)
+-- fields: up to 3 breakdown labels (Creator Hub shows them as CustomField01-03).
+function Analytics.event(player: Player, name: string, value: number, fields: { string }?)
+	local custom = nil
+	if fields then
+		custom = {}
+		for i, label in fields do
+			custom[Enum.AnalyticsCustomFieldKeys[`CustomField0{i}`].Name] = label
+		end
+	end
+	pcall(AnalyticsService.LogCustomEvent, AnalyticsService, player, name, value, custom)
 end
 
 -- Station levels as progression paths (Creator Hub > Analytics > Progression): one complete
